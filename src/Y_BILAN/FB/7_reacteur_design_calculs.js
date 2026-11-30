@@ -239,7 +239,7 @@ export function calculPyrofluid(taille, base, opts = {}) {
     Df: m(Df), Dv: m(Dv), D1: m(D1), Dc: m(Dc), Da: m(Da), DcStd: pos(DcStd), DaStd: pos(DaStd),
     DbavTole: m(DbavTole), D2tole: m(D2tole),
     e: m(e), eSole: m(R.e_sole_mm), eDome: m(R.e_dome_mm), eCarneau: m(R.e_carneau_mm),
-    Rvoute: m(Rv), flecheVoute: m(k), Lprime: m(Lp), Lbav: m(Lbav), Hbav: m(Hbav),
+    Rvoute: m(Rv), angleW: deg(w), flecheVoute: m(k), Lprime: m(Lp), Lbav: m(Lbav), Hbav: m(Hbav),
     Hlit: m(Hlit), h: m(h), hPrime: m(hp), h1: m(h1), Htroncon4: m(Htroncon4),
     Hreac, HdomeInt: m(HdomeInt), Ldome: m(Ldome), HtotInt,
     angleLit: R.angleLit_deg, angleJonction: R.angleJonction_deg, angleDome: R.angleDome_deg,
