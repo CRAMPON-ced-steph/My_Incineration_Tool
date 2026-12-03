@@ -35,6 +35,7 @@ import OPEX_form from './OPEX';
 import LinearGraph from './G_Graphiques/Combustion_diagramme/LinearGraph';
 import DataFlowDisplay from './C_Components/DataFlowDisplay';
 import AirParasiteDisplay from './C_Components/AirParasiteDisplay';
+import GainesDisplay from './C_Components/GainesDisplay';
 import DashboardWindow from './G_Graphiques/Dashboard/Dashboard';
 import GlobalReport from './D_BILAN_Rapports/GlobalReport';
 import GlobalRetroReport from './D_BILAN_Rapports/GlobalRetroReport';
@@ -240,6 +241,14 @@ function Flow({
   const [showOPEX, setShowOPEX] = useState(false);
   const [showDashboard, setShowDashboard] = useState(false);
   const [showAirParasite, setShowAirParasite] = useState(false);
+  // Gaines de fumées (mode Bilan) : fenêtre et prise en compte dans le bilan (ΔT, ΔP).
+  // Les paramètres de chaque gaine sont dans edge.data.gaine ; le choix « prise en compte »
+  // est gardé dans localStorage et enregistré avec le projet.
+  const [showGaines, setShowGaines] = useState(false);
+  const [gainesActives, setGainesActives] = useState(() => localStorage.getItem('gaines_actives') === 'true');
+  const gainesActivesRef = useRef(gainesActives);
+  gainesActivesRef.current = gainesActives;
+  useEffect(() => { localStorage.setItem('gaines_actives', gainesActives ? 'true' : 'false'); }, [gainesActives]);
   const [isEraserActive, setIsEraserActive] = useState(false);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [saveProjectTitle, setSaveProjectTitle] = useState('');
@@ -453,7 +462,8 @@ function Flow({
   const onSendData = useCallback(
     (data) => {
       if (!selectedNode) return;
-      setNodes((prevNodes) => appliquerEnvoi(prevNodes, edgesRef.current, mode, selectedNode.id, data));
+      setNodes((prevNodes) => appliquerEnvoi(prevNodes, edgesRef.current, mode, selectedNode.id, data,
+        { gainesActives: gainesActivesRef.current }));
     },
     [selectedNode, mode, setNodes]
   );
@@ -535,7 +545,8 @@ function Flow({
       setTacheBilan(null);
 
       if (data) {
-        currentNodes = appliquerEnvoi(currentNodes, currentEdges, 'Bilan', noeud.id, data);
+        currentNodes = appliquerEnvoi(currentNodes, currentEdges, 'Bilan', noeud.id, data,
+          { gainesActives: gainesActivesRef.current });
         setNodes(currentNodes);
       } else {
         echecs += 1;
@@ -686,7 +697,7 @@ function Flow({
   };
 
   const confirmSaveProject = async () => {
-    const projectData = { nodes, edges, selectedNode, mode, currentLanguage };
+    const projectData = { nodes, edges, selectedNode, mode, currentLanguage, gainesActives };
     const json = JSON.stringify(projectData, null, 2);
     const now = new Date();
     const yyyy = now.getFullYear();
@@ -747,6 +758,7 @@ function Flow({
             });
             setNodes(restoredNodes);
             setEdges(projectData.edges || []);
+            setGainesActives(projectData.gainesActives === true);
             setSelectedNode(projectData.selectedNode);
             setMode(projectData.mode || 'Bilan');
             const maxId = restoredNodes.reduce((max, n) => Math.max(max, parseInt(n.id, 10) || 0), 0);
@@ -808,6 +820,7 @@ function Flow({
         onToggleGraph={() => setShowGraph(!showGraph)}
         onShowAirParasite={() => setShowAirParasite(true)}
         onShowDashboard={() => setShowDashboard(true)}
+        onShowGaines={() => setShowGaines(true)}
         onShowEmailManagement={onShowEmailManagement}
         onToggleOPEX={toggleOPEX}
         onSaveProject={handleSaveProject}
@@ -929,6 +942,18 @@ function Flow({
         />
       )}
 
+      {showGaines && mode === 'Bilan' && (
+        <GainesDisplay
+          nodes={nodes}
+          edges={edges}
+          setEdges={setEdges}
+          gainesActives={gainesActives}
+          setGainesActives={setGainesActives}
+          onClose={() => setShowGaines(false)}
+          currentLanguage={currentLanguage}
+        />
+      )}
+
       {showDashboard && (
         <DashboardWindow
           onClose={() => setShowDashboard(false)}
@@ -949,6 +974,7 @@ function Flow({
         <GlobalReport
           nodes={nodes}
           edges={edges}
+          gainesActives={gainesActives}
           currentLanguage={currentLanguage}
           onClose={() => setShowRapportEditor(false)}
         />

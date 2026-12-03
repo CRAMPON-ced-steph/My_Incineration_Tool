@@ -26,6 +26,7 @@ import AIRCOOLER_Report from '../Y_BILAN/ECHANGEURS/AIRCOOLER/AIRCOOLER_Report';
 import WATER_INJECTION_Report from '../Y_BILAN/WATER_INJECTION/WATER_INJECTION_Report';
 import QUENCHsimple_Report from '../Y_BILAN/QUENCHsimple/QUENCHsimple_Report';
 import SATURATOR_Report from '../Y_BILAN/SATURATOR/SATURATOR_Report';
+import GainesRapport from './GainesRapport';
 
 const REPORT_MAP = {
   'RK+SCC': RK_Report,
@@ -232,7 +233,7 @@ const opexStyles = {
 
 // ─── GlobalReport ─────────────────────────────────────────────────────────────
 
-const GlobalReport = ({ nodes, edges, onClose, currentLanguage }) => {
+const GlobalReport = ({ nodes, edges, onClose, currentLanguage, gainesActives = false }) => {
   const reportRef = useRef();
   const [generating, setGenerating] = useState(false);
   const tr = makeReportT(currentLanguage);
@@ -467,6 +468,13 @@ const GlobalReport = ({ nodes, edges, onClose, currentLanguage }) => {
                   })}
                 </div>
               ))}
+
+              {/* Gaines de fumées — seulement si elles sont prises en compte dans le bilan */}
+              {gainesActives && (edges || []).length > 0 && (
+                <div data-pdf-section style={styles.opexSection}>
+                  <GainesRapport nodes={nodes} edges={edges} currentLanguage={currentLanguage} />
+                </div>
+              )}
 
               {/* OPEX summary — always last */}
               <div data-pdf-section style={styles.opexSection}>
