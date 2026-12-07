@@ -44,6 +44,9 @@ const sTh = { background: '#2d3748', color: 'white', padding: '7px 8px', textAli
 const sTd = { padding: '6px 8px', borderBottom: '1px solid #edf2f7', verticalAlign: 'top' };
 const sNum = { ...sTd, textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
 const sSection = { background: '#edf2f7', fontWeight: 700, color: '#2d3748', padding: '6px 8px' };
+// Symbole utilisé dans les formules (colonnes Symb. P / Symb. T)
+const sSym = { ...sTd, textAlign: 'center', fontFamily: 'Cambria, "Times New Roman", serif', fontStyle: 'italic', fontWeight: 600, whiteSpace: 'nowrap' };
+const NB_COLONNES = 8;
 const COUL_PYRO = '#c53030';
 const COUL_THER = '#2b6cb0';
 
@@ -156,7 +159,9 @@ const ChampTh = ({ cle, label, unite, pieds = false, min }) => {
 };
 
 // Ligne du tableau de comparaison
-const Ligne = ({ label, pyro, ther, type = 'L', dec, note, ecart = false }) => {
+// sp / st : symbole de la grandeur dans les formules Pyrofluid / HTFB (vide si la grandeur n'en a pas).
+// retrait : grandeur intermédiaire du calcul de la ligne principale au-dessus.
+const Ligne = ({ label, pyro, ther, sp = '', st = '', type = 'L', dec, note, ecart = false, retrait = false }) => {
   const { L, uniteL } = useContext(Ctx);
   const conv = (v) => (type === 'L' ? L(v) : v);
   const d = dec ?? (type === 'L' ? 2 : type === 'deg' ? 1 : type === 't' ? 2 : 2);
@@ -169,8 +174,10 @@ const Ligne = ({ label, pyro, ther, type = 'L', dec, note, ecart = false }) => {
   }
   return (
     <tr>
-      <td style={sTd}>{label}</td>
+      <td style={retrait ? { ...sTd, paddingLeft: '22px', color: '#4a5568' } : sTd}>{retrait ? '↳ ' : ''}{label}</td>
+      <td style={{ ...sSym, color: COUL_PYRO }}>{sp}</td>
       <td style={{ ...sNum, color: COUL_PYRO }}>{aff(pyro)}</td>
+      <td style={{ ...sSym, color: COUL_THER }}>{st}</td>
       <td style={{ ...sNum, color: COUL_THER }}>{aff(ther)}</td>
       <td style={{ ...sTd, color: '#718096', whiteSpace: 'nowrap' }}>{unite}</td>
       <td style={{ ...sNum, color: '#4a5568' }}>{txtEcart}</td>
@@ -180,7 +187,7 @@ const Ligne = ({ label, pyro, ther, type = 'L', dec, note, ecart = false }) => {
 };
 
 const Section = ({ titre }) => (
-  <tr><td colSpan={6} style={sSection}>{titre}</td></tr>
+  <tr><td colSpan={NB_COLONNES} style={sSection}>{titre}</td></tr>
 );
 
 // Schéma des deux profils internes à la même échelle (y = 0 au niveau de la voûte / du dôme)
@@ -360,7 +367,7 @@ const ReacteurDesignTab = ({ innerData = {}, innerDataTick, currentLanguage = 'f
             <ChampBase cle="siccite_pct" label={t('Siccité')} unite="%" dec={1} />
           </div>
           <div style={{ marginTop: '10px', fontSize: '12px', color: '#4a5568' }}>
-            {t('Débits réels')} : {t('fumées au freeboard')} {fmt(base.Qfumees_m3h, 0)} m³/h · {t('air au lit')} {fmt(base.QairLit_m3h, 0)} m³/h · {t('air en boîte à vent')} {fmt(base.QairBav_m3h, 0)} m³/h
+            {t('Débits réels')} : {t('fumées au freeboard')} (Q) {fmt(base.Qfumees_m3h, 0)} m³/h · {t('air au lit')} {fmt(base.QairLit_m3h, 0)} m³/h · {t('air en boîte à vent')} {fmt(base.QairBav_m3h, 0)} m³/h
           </div>
         </div>
 
@@ -423,7 +430,9 @@ const ReacteurDesignTab = ({ innerData = {}, innerDataTick, currentLanguage = 'f
                 <thead>
                   <tr>
                     <th style={sTh}>{t('Grandeur')}</th>
+                    <th style={{ ...sTh, textAlign: 'center' }} title={t('Symbole dans les formules Pyrofluid')}>{t('Symb.')} P</th>
                     <th style={{ ...sTh, textAlign: 'right' }}>Pyrofluid</th>
+                    <th style={{ ...sTh, textAlign: 'center' }} title={t('Symbole dans les formules HTFB')}>{t('Symb.')} T</th>
                     <th style={{ ...sTh, textAlign: 'right' }}>HTFB</th>
                     <th style={sTh}>{t('Unité')}</th>
                     <th style={{ ...sTh, textAlign: 'right' }}>{t('Écart T − P')}</th>
@@ -432,40 +441,54 @@ const ReacteurDesignTab = ({ innerData = {}, innerDataTick, currentLanguage = 'f
                 </thead>
                 <tbody>
                   <Section titre={t('Diamètres internes (réfractaire)')} />
-                  <Ligne label={t('Voûte / distributeur')} pyro={pyro.Dv} ther={ther.D3} ecart
+                  <Ligne label={t('Voûte / distributeur')} sp="Dv" st="D3" pyro={pyro.Dv} ther={ther.D3} ecart
                     note={`P : ${t('voûte standard de la taille')} · T : ${t('air ramené à 1200 °F à')} ${fmt(ther.vDome, 2)} m/s → ${t('Ø requis')} ${fmt(L(ther.D3req), 2)} ${uniteL}, ${t('anneau')} ${ther.anneau}`} />
-                  <Ligne label={t('Haut du lit')} pyro={pyro.D1} ther={ther.D2} ecart
-                    note={`P : Dv + 600 mm (${t('paroi à')} 11,31°) · T : D2, ${t('fumées à')} ${fmt(ther.vBas, 2)} m/s`} />
-                  <Ligne label={t('Réacteur / freeboard (haut)')} pyro={pyro.Df} ther={ther.D1} ecart
-                    note={`P : ${t('Ø standard, cylindre')} · T : D1, ${t('fumées à')} ${fmt(ther.vHaut, 2)} m/s (${t('freeboard conique')})`} />
-                  <Ligne label={t('Carneau (départ)')} pyro={pyro.Dc} ther={ther.Dcarn} ecart
+                  <Ligne label={t('Haut du lit')} st="D2" pyro={pyro.D1} ther={ther.D2} ecart
+                    note={`P : Dv + 600 mm (${t('paroi à')} 11,31°) · T : D2 = √(4Q / π v2), v2 = ${fmt(ther.vBas, 2)} m/s`} />
+                  <Ligne label={t('Réacteur / freeboard (haut)')} sp="Df" st="D1" pyro={pyro.Df} ther={ther.D1} ecart
+                    note={`P : ${t('Ø standard, cylindre')} · T : D1 = √(4Q / π v1), v1 = ${fmt(ther.vHaut, 2)} m/s (${t('freeboard conique')})`} />
+                  <Ligne label={t('Carneau (départ)')} sp="Dc" st="Dcarneau" pyro={pyro.Dc} ther={ther.Dcarn} ecart
                     note={`P : ${pyro.DcStd ? t('Ø standard de la taille') : t('calculé à 16,5 m/s')} · T : ${pos(Number(etat.thermylis.Dcarneau_m)) ? t('imposé') : `${t('calculé à')} ${fmt(ther.vCarn, 1)} m/s`}`} />
-                  <Ligne label={t('Gaine d\'air de fluidisation')} pyro={pyro.Da} ther={NaN}
-                    note={`P : ${pyro.DaStd ? t('Ø standard de la taille') : t('calculé à 23,5 m/s')}`} />
-                  <Ligne label={t('Virole boîte à vent (tôle)')} pyro={pyro.DbavTole} ther={ther.D5} ecart
+                  <Ligne label={t('Gaine d\'air de fluidisation')} sp="Da" pyro={pyro.Da} ther={NaN}
+                    note={`P : ${pyro.DaStd ? t('Ø standard de la taille') : t('calculé à 23,5 m/s')} · ${t('retenu pour max(Da) dans Hbav')}`} />
+                  <Ligne label={t('Virole boîte à vent (tôle)')} sp="Øbav" st="D5" pyro={pyro.DbavTole} ther={ther.D5} ecart
                     note={`P : Øbav = Dv + 2,04 e · T : D5 = D3 + 2 (T1 + T2)`} />
-                  <Ligne label={t('Virole haut du freeboard (tôle)')} pyro={pyro.Df + 2 * pyro.e} ther={ther.D4} ecart note="P : Df + 2 e · T : D4 = D1 + 2 (T1 + T2)" />
+                  <Ligne label={t('Virole haut du freeboard (tôle)')} st="D4" pyro={pyro.Df + 2 * pyro.e} ther={ther.D4} ecart note="P : Df + 2 e · T : D4 = D1 + 2 (T1 + T2)" />
 
                   <Section titre={t('Hauteurs')} />
-                  <Ligne label={t('Boîte à vent')} pyro={pyro.Hbav} ther={ther.H4} ecart
+                  <Ligne label={t('Boîte à vent')} sp="Hbav" st="H4" pyro={pyro.Hbav} ther={ther.H4} ecart
                     note={`P : Hbav = Lbav + max(Da) + 1200 mm (${t('tronçons 2 + 3')}) · T : H4 (${t('saisie')})`} />
-                  <Ligne label={t('Flèche de la voûte / du dôme')} pyro={pyro.flecheVoute} ther={ther.H6} ecart
-                    note={`P : k = R (1 − sin w), R = ${fmt(pyro.Rvoute, 0)} m · T : H6, R2 = ${fmt(L(ther.R2), 2)} ${uniteL}`} />
-                  <Ligne label={t('Épaisseur du distributeur')} pyro={NaN} ther={ther.H3} note={`T : H3 (${t('saisie')})`} />
-                  <Ligne label={t('Lit fluidisé (sable)')} pyro={pyro.Hlit} ther={ther.hSable} ecart
+                  <Ligne retrait label={t('Cote minimale de la boîte à vent (fig. 3)')} sp="Lbav" pyro={pyro.Lbav} ther={NaN}
+                    note="P : Lbav = L' + 348 mm (198 + 150)" />
+                  <Ligne retrait label={t('Flèche de voûte + 385 mm (fig. 3)')} sp="L'" pyro={pyro.Lprime} ther={NaN}
+                    note="P : L' = k + 385 mm (300 + 50 + 35)" />
+                  <Ligne retrait label={t('Flèche de la voûte / du dôme')} sp="k" st="H6" pyro={pyro.flecheVoute} ther={ther.H6} ecart
+                    note="P : k = R (1 − sin w) · T : H6 = R2 − √(R2² − D3² / 4)" />
+                  <Ligne retrait type="deg" label={t('Angle w de la voûte (fig. 3)')} sp="w" pyro={pyro.angleW} ther={NaN}
+                    note="P : cos w = (0,5 Dv − 135 + 70) / R" />
+                  <Ligne retrait label={t('Rayon de courbure de la voûte / du dôme')} sp="R" st="R2" pyro={pyro.Rvoute} ther={ther.R2} ecart
+                    note="P : 5 m (R28–R50) / 7 m (R56–R72) · T : R2 = 1,2 (D3 + 2 (T1 + T2)) − 3,06 ft" />
+                  <Ligne label={t('Épaisseur du distributeur')} st="H3" pyro={NaN} ther={ther.H3} note={`T : H3 (${t('saisie')})`} />
+                  <Ligne label={t('Lit fluidisé (sable)')} sp="Hlit" pyro={pyro.Hlit} ther={ther.hSable} ecart
                     note={`P : 1 500 mm ${t('fixe')} · T : ${t('couche de sable (saisie)')}`} />
-                  <Ligne label={t('Zone du lit jusqu\'au réacteur / freeboard')} pyro={pyro.Hlit + Math.max(0, pyro.h1)} ther={ther.H2} ecart
-                    note={`P : 1 500 + h1 (${t('jonction à 45°')}, h1 = ${fmt(L(pyro.h1), 2)} ${uniteL}) · T : H2 (${t('saisie')})`} />
+                  <Ligne label={t('Zone du lit jusqu\'au réacteur / freeboard')} st="H2" pyro={pyro.Hlit + Math.max(0, pyro.h1)} ther={ther.H2} ecart
+                    note={`P : Hlit + h1 · T : H2 (${t('saisie')})`} />
+                  <Ligne retrait label={t('Jonction à 45° (interne)')} sp="h1" pyro={pyro.h1} ther={NaN}
+                    note="P : h1 = 0,5 (Df − Dv − 600)" />
                   <Ligne label={t('Tronçon 4 (tôle)')} pyro={pyro.Htroncon4} ther={NaN}
-                    note={`P : h + h' = ${fmt(L(pyro.h), 2)} + ${fmt(L(pyro.hPrime), 2)} ${uniteL}`} />
-                  <Ligne label={t('Réacteur / freeboard')} pyro={pyro.Hreac} ther={ther.H1} ecart
+                    note="P : h + h'" />
+                  <Ligne retrait label={t('Tronçon 4 : partie h (fig. 4)')} sp="h" pyro={pyro.h} ther={NaN}
+                    note="P : h = 0,5 (Df + 2e − Dv − 600 − 1,842 e)" />
+                  <Ligne retrait label={t('Tronçon 4 : partie h\' (fig. 4)')} sp="h'" pyro={pyro.hPrime} ther={NaN}
+                    note="P : h' = 1500 − 0,493 e" />
+                  <Ligne label={t('Réacteur / freeboard')} sp="Hréac" st="H1" pyro={pyro.Hreac} ther={ther.H1} ecart
                     note={`P : ${t('cylindre pour')} ${fmt(pyro.tSejourCible, 1)} s ${t('au débit de calcul')} · T : H1 (${t('saisie')})`} />
-                  <Ligne label={t('Dôme / toit (interne)')} pyro={pyro.HdomeInt} ther={ther.H5} ecart
-                    note={`P : tan 23° × (Df − Dc) / 2 · T : H5 = tan ${fmt(ther.alpha, 0)}° × (D1 − Dcarneau) / 2`} />
-                  <Ligne label={t('Dôme (tôle)')} pyro={pyro.Ldome} ther={NaN} note="P : L = 0,212 (Df + 2e − Dc − 2ec − 24)" />
-                  <Ligne label={t('Surhauteur de virole')} pyro={NaN} ther={ther.H7} note="T : H7 = tan α × (T1 + T2)" />
+                  <Ligne label={t('Dôme / toit (interne)')} sp="Hdôme" st="H5" pyro={pyro.HdomeInt} ther={ther.H5} ecart
+                    note="P : Hdôme = tan 23° × (Df − Dc) / 2 · T : H5 = tan α × (D1 − Dcarneau) / 2" />
+                  <Ligne label={t('Dôme (tôle)')} sp="L" pyro={pyro.Ldome} ther={NaN} note="P : L = 0,212 (Df + 2e − Dc − 2ec − 24)" />
+                  <Ligne label={t('Surhauteur de virole')} st="H7" pyro={NaN} ther={ther.H7} note="T : H7 = tan α × (T1 + T2)" />
                   <Ligne label={t('Hauteur interne voûte → carneau')} pyro={pyro.HtotInt} ther={ther.HtotInt + ther.H3} ecart
-                    note={`P : 1 500 + h1 + ${t('réacteur')} + ${t('dôme')} · T : H3 + H2 + H1 + H5`} />
+                    note="P : Hlit + h1 + Hréac + Hdôme · T : H3 + H2 + H1 + H5" />
                   <Ligne label={t('Hauteur totale')} pyro={pyro.Hbav + pyro.HtotInt} ther={ther.Htot} ecart
                     note={`P : ${t('boîte à vent + hauteur interne (indicatif)')} · T : ${t('feuille : 2 (T1 + T2) + H1…H6')}`} />
 
@@ -473,13 +496,13 @@ const ReacteurDesignTab = ({ innerData = {}, innerDataTick, currentLanguage = 'f
                   <Ligne type="deg" label={t('Paroi du lit / cône bas (/ verticale)')} pyro={pyro.angleLit} ther={ther.angleLit} note={t('P : fixe · T : découle de D2, D3 et H2')} />
                   <Ligne type="deg" label={t('Jonction lit → réacteur (/ verticale)')} pyro={pyro.angleJonction} ther={NaN} note={t('P : 45°')} />
                   <Ligne type="deg" label={t('Paroi du réacteur / freeboard (/ verticale)')} pyro={0} ther={ther.angleFreeboard} note={t('P : cylindre · T : cône, découle de D1, D2 et H1')} />
-                  <Ligne type="deg" label={t('Dôme / toit (/ horizontale)')} pyro={pyro.angleDome} ther={ther.alpha} note={t('T : 20° minimum, jusqu\'à 25°')} />
+                  <Ligne type="deg" label={t('Dôme / toit (/ horizontale)')} st="α" pyro={pyro.angleDome} ther={ther.alpha} note={t('T : 20° minimum, jusqu\'à 25°')} />
 
                   <Section titre={t('Vitesses (débits réels)')} />
                   <Ligne type="v" label={t('Air à la voûte / au distributeur (T lit)')} pyro={pyro.vVoute} ther={ther.vAirLit}
                     note={`P : 0,85–1,15 m/s · T : ${fmt(ther.vDomeReelle, 2)} m/s ${t('à 1200 °F')}`} />
-                  <Ligne type="v" label={t('Fumées en haut du lit')} pyro={pos(pyro.D1) ? base.Qfumees_m3h / 3600 / (Math.PI * pyro.D1 * pyro.D1 / 4) : NaN} ther={ther.vFbBas} note={t('T : bas du freeboard (D2)')} />
-                  <Ligne type="v" label={t('Fumées au réacteur / haut du freeboard')} pyro={pyro.vReact} ther={ther.vFbHaut} note="P : 0,65–1 m/s" />
+                  <Ligne type="v" label={t('Fumées en haut du lit')} st="v2" pyro={pos(pyro.D1) ? base.Qfumees_m3h / 3600 / (Math.PI * pyro.D1 * pyro.D1 / 4) : NaN} ther={ther.vFbBas} note={t('T : bas du freeboard (D2)')} />
+                  <Ligne type="v" label={t('Fumées au réacteur / haut du freeboard')} st="v1" pyro={pyro.vReact} ther={ther.vFbHaut} note="P : 0,65–1 m/s" />
                   <Ligne type="v" label={t('Fumées au carneau')} pyro={pyro.vCarneau} ther={ther.vCarneauReelle} note="P : 13–20 m/s" />
                   <Ligne type="v" label={t('Air dans la gaine de fluidisation')} pyro={pyro.vGaine} ther={NaN} note="P : 20–27 m/s" />
 
@@ -490,8 +513,13 @@ const ReacteurDesignTab = ({ innerData = {}, innerDataTick, currentLanguage = 'f
                   <Ligne type="t" label={t('Total (lit compris)')} pyro={pyro.tTotal} ther={ther.tTotal} note={t('Réglementaire : 2 s à 850 °C')} />
 
                   <Section titre={t('Garnissage et charges')} />
-                  <Ligne type="mm" label={t('Réfractaire des parois (total)')} pyro={pyro.e * 1000} ther={ther.ep * 1000} dec={0}
-                    note={`P : 388 mm (${t('sole')} 308, ${t('dôme')} 438, ${t('carneau')} 270–290) · T : ${fmt(ther.T1 * 1000, 0)} + ${fmt(ther.T2 * 1000, 0)} mm, ${t('tôle')} ${fmt(ther.T3 * 1000, 1)} mm`} />
+                  <Ligne type="mm" label={t('Réfractaire des parois (total)')} sp="e" pyro={pyro.e * 1000} ther={ther.ep * 1000} dec={0}
+                    note={`P : 388 mm (${t('sole')} 308, ${t('dôme')} 438) · T : T1 + T2`} />
+                  <Ligne retrait type="mm" label={t('Couche réfractaire')} st="T1" pyro={NaN} ther={ther.T1 * 1000} dec={0} />
+                  <Ligne retrait type="mm" label={t('Couche isolante')} st="T2" pyro={NaN} ther={ther.T2 * 1000} dec={0} />
+                  <Ligne type="mm" label={t('Tôle')} st="T3" pyro={NaN} ther={ther.T3 * 1000} dec={1} />
+                  <Ligne type="mm" label={t('Réfractaire du carneau')} sp="ec" pyro={pyro.eCarneau * 1000} ther={NaN} dec={0}
+                    note={`P : 270–290 mm (${t('partie verticale')})`} />
                   <Ligne type="charge" label={t('Charge MS à la voûte / au distributeur')} pyro={pyro.chargeMS} ther={ther.chargeMS} dec={0}
                     note={pos(pyro.chargeMSMax) ? `P : ${t('admissible')} ${fmt(pyro.chargeMSMax, 0)} ${t('à')} ${fmt(base.siccite_pct, 1)} % MS` : ''} />
                   <Ligne type="num" label={t('Tuyères (posées / à commander)')} pyro={pyro.tuyeres ? `${pyro.tuyeres}${pyro.tuyeresCommande ? ` / ${pyro.tuyeresCommande}` : ''}` : '—'} ther="—" />
@@ -503,6 +531,9 @@ const ReacteurDesignTab = ({ innerData = {}, innerDataTick, currentLanguage = 'f
                   <Ligne type="num" label={t('Injecteurs ammoniac / urée')} pyro={pyro.inj ? String(pyro.inj[4]) : '—'} ther={ther.anneauObj.inj ? String(ther.anneauObj.inj[2]) : '—'} />
                 </tbody>
               </table>
+              <p style={{ fontSize: '11px', color: '#718096', margin: '8px 0 0 0' }}>
+                {t('Symb. P / Symb. T : lettre utilisée pour la grandeur dans les formules (colonne « Règle / remarque » et cadre « Sources et formules »). ↳ : grandeur intermédiaire du calcul de la ligne principale au-dessus. Q : débit réel de fumées au freeboard (base de calcul).')}
+              </p>
             </div>
           )}
         </div>
