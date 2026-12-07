@@ -28,6 +28,7 @@ function DropdownMenu({
   onToggleGraph,
   onShowAirParasite,
   onShowDashboard,
+  onShowGaines,
   onShowEmailManagement,
   onToggleOPEX,
   onSaveProject,
@@ -52,6 +53,7 @@ function DropdownMenu({
         'Show Graph': 'Afficher Graphique',
         'Air parasite': 'Air parasite',
         'Consommations': 'Consommations',
+        'Gaines': 'Gaines de fumées',
         'Gérer Utilisateurs': 'Gérer Utilisateurs',
         'Fermer OPEX': 'Fermer OPEX',
         'Ouvrir OPEX': 'Ouvrir OPEX',
@@ -71,6 +73,7 @@ function DropdownMenu({
         'Show Graph': 'Show Graph',
         'Air parasite': 'Parasitic Air',
         'Consommations': 'Consumption',
+        'Gaines': 'Flue gas ducts',
         'Gérer Utilisateurs': 'Manage Users',
         'Fermer OPEX': 'Close OPEX',
         'Ouvrir OPEX': 'Open OPEX',
@@ -90,6 +93,7 @@ function DropdownMenu({
         'Show Graph': 'Diagramm anzeigen',
         'Air parasite': 'Falschluft',
         'Consommations': 'Verbrauch',
+        'Gaines': 'Rauchgaskanäle',
         'Gérer Utilisateurs': 'Benutzer verwalten',
         'Fermer OPEX': 'OPEX schließen',
         'Ouvrir OPEX': 'OPEX öffnen',
@@ -109,6 +113,7 @@ function DropdownMenu({
         'Show Graph': 'Mostrar Gráfico',
         'Air parasite': 'Aire parásito',
         'Consommations': 'Consumos',
+        'Gaines': 'Conductos de humos',
         'Gérer Utilisateurs': 'Gestionar Usuarios',
         'Fermer OPEX': 'Cerrar OPEX',
         'Ouvrir OPEX': 'Abrir OPEX',
@@ -128,6 +133,7 @@ function DropdownMenu({
         'Show Graph': 'Mostra Grafico',
         'Air parasite': 'Aria parassita',
         'Consommations': 'Consumi',
+        'Gaines': 'Condotti fumi',
         'Gérer Utilisateurs': 'Gestisci Utenti',
         'Fermer OPEX': 'Chiudi OPEX',
         'Ouvrir OPEX': 'Apri OPEX',
@@ -147,6 +153,7 @@ function DropdownMenu({
         'Show Graph': 'Mostrar Gráfico',
         'Air parasite': 'Ar parasita',
         'Consommations': 'Consumos',
+        'Gaines': 'Dutos de gases',
         'Gérer Utilisateurs': 'Gerenciar Usuários',
         'Fermer OPEX': 'Fechar OPEX',
         'Ouvrir OPEX': 'Abrir OPEX',
@@ -166,6 +173,7 @@ function DropdownMenu({
         'Show Graph': 'Показать график',
         'Air parasite': 'Паразитный воздух',
         'Consommations': 'Потребление',
+        'Gaines': 'Газоходы',
         'Gérer Utilisateurs': 'Управление пользователями',
         'Fermer OPEX': 'Закрыть OPEX',
         'Ouvrir OPEX': 'Открыть OPEX',
@@ -185,6 +193,7 @@ function DropdownMenu({
         'Show Graph': '显示图表',
         'Air parasite': '寄生空气',
         'Consommations': '消耗量',
+        'Gaines': '烟道',
         'Gérer Utilisateurs': '管理用户',
         'Fermer OPEX': '关闭运营成本',
         'Ouvrir OPEX': '打开运营成本',
@@ -204,6 +213,7 @@ function DropdownMenu({
         'Show Graph': 'グラフを表示',
         'Air parasite': '寄生空気',
         'Consommations': '消費量',
+        'Gaines': '排ガスダクト',
         'Gérer Utilisateurs': 'ユーザー管理',
         'Fermer OPEX': 'OPEXを閉じる',
         'Ouvrir OPEX': 'OPEXを開く',
@@ -223,6 +233,7 @@ function DropdownMenu({
         'Show Graph': 'إظهار الرسم البياني',
         'Air parasite': 'هواء طفيلي',
         'Consommations': 'الاستهلاك',
+        'Gaines': 'مجاري الغازات',
         'Gérer Utilisateurs': 'إدارة المستخدمين',
         'Fermer OPEX': 'إغلاق OPEX',
         'Ouvrir OPEX': 'فتح OPEX',
@@ -291,6 +302,16 @@ function DropdownMenu({
           label: translate('Consommations'),
           onClick: onShowDashboard,
           backgroundColor: COLORS.BLUE,
+        }]
+      : []
+    ),
+    // "Gaines de fumées" : mode Bilan seulement (dimensionnement des gaines entre équipements)
+    ...(mode === 'Bilan' && onShowGaines
+      ? [{
+          id: 'gaines',
+          label: translate('Gaines'),
+          onClick: onShowGaines,
+          backgroundColor: COLORS.CHOCOLATE,
         }]
       : []
     ),
@@ -546,4 +567,4 @@ function DropdownMenu({
   );
 }
 
-export default DropdownMenu;
+export default DropdownMenu;

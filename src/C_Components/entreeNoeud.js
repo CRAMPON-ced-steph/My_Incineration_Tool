@@ -1,4 +1,5 @@
 import { sansClesOpex } from '../G_Graphiques/Dashboard/opexTableau';
+import { appliquerGaine } from '../A_Transverse_fonction/gaine_fct';
 
 // ─── Entrée d'un nœud du schéma (sortie reçue de son voisin amont) ───────────
 //
@@ -52,13 +53,20 @@ export const donneesAvecEntree = (data, id, edges, mode) => {
 //   du vide ; les clés OPEX propres à l'émetteur ne sont pas recopiées (sansClesOpex) ; la
 //   sortie est aussi mémorisée comme entrée du voisin (data.entrees) ;
 // - l'émetteur garde sa sortie dans data.result (lue par les rapports), plus ses consommations.
+// - mode Bilan, gaines prises en compte (options.gainesActives) : la sortie reçue par le voisin
+//   aval est corrigée par la gaine du lien (T_OUT, P_OUT, voir gaine_fct.appliquerGaine) ;
+//   l'émetteur garde sa propre sortie, non corrigée. Pas de gaine en mode Retro.
 // Fonction pure : utilisée par Main_FLOW.onSendData et par le Calc. All du mode Bilan.
-export const appliquerEnvoi = (nodes, edges, mode, emetteurId, data) => {
+export const appliquerEnvoi = (nodes, edges, mode, emetteurId, data, options = {}) => {
   const cible = nodes.find((node) => (mode === 'Bilan'
     ? edges.some((e) => e.source === emetteurId && e.target === node.id)
     : edges.some((e) => e.target === emetteurId && e.source === node.id)));
   const resultat = data?.result || {};
-  const amont = sansClesOpex(resultat);
+  let amont = sansClesOpex(resultat);
+  if (mode === 'Bilan' && options.gainesActives && cible) {
+    const lien = edges.find((e) => e.source === emetteurId && e.target === cible.id);
+    amont = appliquerGaine(amont, lien, nodes, edges);
+  }
 
   const premier = (cle, champ) => resultat?.[cle]?.[0]?.data?.[champ];
   const conso = {
