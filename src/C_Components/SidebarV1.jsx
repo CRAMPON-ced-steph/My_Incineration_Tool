@@ -158,6 +158,7 @@ const Sidebar = ({ onAddNode, currentLanguage = 'fr' }) => {
       items: [
         { id: '2to1', label: t.twotoone },
         { id: '1to2', label: t.onetotwo },
+        { id: '2f to 1f', label: t.twoFlowsToOne },
       ],
     },
   ];

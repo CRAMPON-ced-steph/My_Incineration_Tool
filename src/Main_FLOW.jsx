@@ -27,6 +27,7 @@ import {
  
  SEP12MainPage,
  SEP21MainPage,
+ SEP2F1FMainPage,
 
 } from './C_Components/RetroAndBilanComponents';
 
@@ -77,6 +78,8 @@ const COMPOSANTS_BILAN = {
   Cooling_HX_air: AIRCOOLERMainPage,
   '2to1': SEP21MainPage,
   '1to2': SEP12MainPage,
+  // Réunion des fumées de deux lignes (deux entrées, une sortie) : mode Bilan seulement
+  '2f to 1f': SEP2F1FMainPage,
 };
 
 const COMPOSANTS_RETRO = {

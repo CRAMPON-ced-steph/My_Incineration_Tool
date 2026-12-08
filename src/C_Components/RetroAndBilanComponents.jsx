@@ -56,6 +56,7 @@ import AIRCOOLER_Parameter_Tab from '../Z_RETRO/AIRCOOLER/AIRCOOLER_Parameter_Ta
 
 import SEP12MainPage from '../Y_BILAN/SEPARATEURS/12/SEP12MainPage';
 import SEP21MainPage from '../Y_BILAN/SEPARATEURS/21/SEP21MainPage';
+import SEP2F1FMainPage from '../Y_BILAN/SEPARATEURS/2F1F/SEP2F1FMainPage';
 
 
 export {
@@ -112,5 +113,6 @@ AIRCOOLER_Parameter_Tab,
 //SEP
 SEP12MainPage,
 SEP21MainPage,
+SEP2F1FMainPage,
 
 };
