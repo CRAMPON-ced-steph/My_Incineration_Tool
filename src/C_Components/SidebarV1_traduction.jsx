@@ -37,7 +37,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: 'Div/Conv',
     twotoone: '2→1',
-    onetotwo: '1→2'
+    onetotwo: '1→2',
+    twoFlowsToOne: '2f to 1f'
   },
   en: {
     furnace: 'Furnace',
@@ -76,7 +77,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: 'Div/Conv',
     twotoone: '2→1',
-    onetotwo: '1→2'
+    onetotwo: '1→2',
+    twoFlowsToOne: '2f to 1f'
   },
   es: {
     furnace: 'Horno',
@@ -115,7 +117,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: 'Div/Conv',
     twotoone: '2→1',
-    onetotwo: '1→2'
+    onetotwo: '1→2',
+    twoFlowsToOne: '2f to 1f'
   },
   de: {
     furnace: 'Ofen',
@@ -154,7 +157,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: 'Div/Konv',
     twotoone: '2→1',
-    onetotwo: '1→2'
+    onetotwo: '1→2',
+    twoFlowsToOne: '2f to 1f'
   },
   it: {
     furnace: 'Forno',
@@ -193,7 +197,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: 'Div/Conv',
     twotoone: '2→1',
-    onetotwo: '1→2'
+    onetotwo: '1→2',
+    twoFlowsToOne: '2f to 1f'
   },
   pt: {
     furnace: 'Forno',
@@ -232,7 +237,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: 'Div/Conv',
     twotoone: '2→1',
-    onetotwo: '1→2'
+    onetotwo: '1→2',
+    twoFlowsToOne: '2f to 1f'
   },
   ar: {
     furnace: 'فرن',
@@ -271,7 +277,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: 'التشعب/التقارب',
     twotoone: 'محدد 2→1',
-    onetotwo: 'موزع 1→2'
+    onetotwo: 'موزع 1→2',
+    twoFlowsToOne: '2f to 1f'
   },
   ru: {
     furnace: 'Печь',
@@ -310,7 +317,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: 'Разветвление/Сход',
     twotoone: '2→1',
-    onetotwo: '1→2'
+    onetotwo: '1→2',
+    twoFlowsToOne: '2f to 1f'
   },
   ja: {
     furnace: '炉',
@@ -349,7 +357,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: '分岐/合流',
     twotoone: '2→1',
-    onetotwo: '1→2'
+    onetotwo: '1→2',
+    twoFlowsToOne: '2f to 1f'
   },
   zh: {
     furnace: '炉子',
@@ -388,7 +397,8 @@ export const sidebarTranslations = {
     // DivConv (Divergence/Convergence - Flow Dividers/Combiners)
     DivConv: '分流/合流',
     twotoone: '2→1',
-    onetotwo: '1→2'
+    onetotwo: '1→2',
+    twoFlowsToOne: '2f to 1f'
   }
 };
 

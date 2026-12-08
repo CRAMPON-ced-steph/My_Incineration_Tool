@@ -26,6 +26,7 @@ import AIRCOOLER_Report from '../Y_BILAN/ECHANGEURS/AIRCOOLER/AIRCOOLER_Report';
 import WATER_INJECTION_Report from '../Y_BILAN/WATER_INJECTION/WATER_INJECTION_Report';
 import QUENCHsimple_Report from '../Y_BILAN/QUENCHsimple/QUENCHsimple_Report';
 import SATURATOR_Report from '../Y_BILAN/SATURATOR/SATURATOR_Report';
+import SEP2F1F_Report from '../Y_BILAN/SEPARATEURS/2F1F/SEP2F1F_Report';
 import GainesRapport from './GainesRapport';
 
 const REPORT_MAP = {
@@ -51,6 +52,7 @@ const REPORT_MAP = {
   WATER_INJECTION: WATER_INJECTION_Report,
   QUENCHsimple: QUENCHsimple_Report,
   SATURATOR: SATURATOR_Report,
+  '2f to 1f': SEP2F1F_Report,
 };
 
 const LINE_COLORS = [

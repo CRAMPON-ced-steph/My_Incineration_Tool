@@ -738,3 +738,15 @@ Règle commune en Bilan : P sortie = P entrée (`P_OUT` envoyé par l'amont) −
 - **Rapport global Bilan** : section `D_BILAN_Rapports/GainesRapport.jsx` avant la synthèse OPEX, affichée seulement si les gaines sont prises en compte.
 - **Traductions** : `C_Components/Gaines_traduction.js` (10 langues, mêmes clés) + clé `'Gaines'` du menu. Nombres en `direction: ltr` (lisibles en arabe).
 - Contrôle (cas fictif) : 25,5 t/h, 200 °C, −50 mmCE, L 10 m, 2 coudes → Q 38 373 m³/h, Ø 1 000 mm, 13,6 m/s, ΔP 3,5 mmCE, ΔT 0,4 °C (calcul à la main identique).
+
+### Nœud « 2f to 1f » — réunion des fumées de deux lignes (2026-12-08)
+
+- **Seul nœud à deux entrées et une sortie** (section Div/Conv, label `'2f to 1f'`). Poignées d'entrée `in1` (flux 1) et `in2` (flux 2), dessinées par `CustomNode.jsx` avec les repères « 1 » / « 2 ». Un lien sans poignée (lien créé à l'ajout du nœud) arrive sur `in1`, comme React Flow le dessine ; s'il est pris, il va sur `in2` ; au-delà de deux liens, les suivants sont ignorés (avertissement).
+- Différent du `2to1` (SEP21), qui mélange le flux amont avec une composition saisie à la main.
+- Code : `Y_BILAN/SEPARATEURS/2F1F/` — `SEP2F1F_calculs.js` (fonctions pures `liensEntrants`, `resumeFlux`, `melangerFlux`, `ligneAmont`), `SEP2F1FMainPage.jsx` (page sans saisie), `SEP2F1F_tableaux.jsx` (tableaux flux 1 | flux 2 | sortie, partagés page / rapport), `SEP2F1F_Report.jsx` (rapport global Bilan), `SEP2F1F_traduction.jsx` (10 langues, `makeT` avec paramètres `{x}`).
+- Entrées lues dans `data.entrees[<id du dernier équipement de chaque ligne>]` (mémorisées par `appliquerEnvoi`, gaines comprises). `donneesAvecEntree` ne superpose rien quand deux voisins amont ont une entrée : la page lit directement `nodeData.entrees` et les liens (`edges`).
+- Calculs : gaz CO2/H2O/O2/N2, polluants (`PollutantOutput`), résidus, débits de déchets et de boue (`CLES_SOMMEES`) additionnés ; T = mélange adiabatique (`h_fumee` NIST + Lv, inversé par `TEMP_FUMEE`, bilan fermé à 10⁻⁶) ; P = la plus basse des deux (`P_OUT`), l'écart est affiché comme repris par le registre de l'autre ligne ; O2 sur sec = moyenne des `O2_calcule` pondérée par les débits secs, rendue dans la convention du flux 1 (ratio 0–1 si FB / GF) ; autres clés (boue, four…) = celles du flux 1. Un seul flux reçu : transmis tel quel ; aucun : rien n'est envoyé (Calc. All le compte en échec).
+- Résultat envoyé : clés standard (`T_OUT`, `P_OUT`, `FG_OUT_kg_h`, `FG_OUT_Nm3_h`, `FG_RK_OUT_Nm3_h`, `PollutantOutput`…) + `melange2f1f` (lu par le rapport). Pas d'OPEX (`typeOpexDuLabel('2f to 1f')` = null).
+- **Calc. All Bilan** : l'ordre topologique calcule les deux lignes avant le nœud. Vérifié (navigateur, FB → IDFAN et FB → QUENCHsimple → 2f to 1f → STACK) : 6 nœuds calculés, la cheminée reçoit la somme des débits à la température de mélange.
+- **Mode Retro non traité** (comme `2to1` / `1to2`) : pas de composant Retro ; le Calc. All Retro traverse le nœud et donne le débit aval complet à chacune des deux lignes.
+- `buildProcessLines` (composantes connexes) range les deux lignes réunies dans un seul groupe : un seul nom de ligne dans les rapports et fenêtres.
