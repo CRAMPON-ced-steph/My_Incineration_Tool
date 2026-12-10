@@ -6,8 +6,9 @@ import { fh_CO2, fh_H2O, fh_O2, fh_N2 } from '../../A_Transverse_fonction/enthal
 import '../../index.css';
 
 import { H2O_kg_m3, CO2_kg_m3, O2_kg_m3, N2_kg_m3 } from '../../A_Transverse_fonction/conv_calculation';
-import { h_fumee, Qeau_added_to_be_at_T } from '../../A_Transverse_fonction/enthalpy_mix_gas';
+import { h_fumee } from '../../A_Transverse_fonction/enthalpy_mix_gas';
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
+import { CLE_T_SORTIE, temperatureSortie, lireSaisie, lireParametres, ecrireParametres } from '../../C_Components/sortieFumees';
 import { translations } from './ELECTROFILTER_traduction';
 
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
@@ -22,7 +23,7 @@ const ELECTROFILTERFlueGasParameters = ({ innerData, nodeId, currentLanguage = '
 
   // État avec les mêmes clés de label que BHF
   const initialEmissions_ELECTROFILTER = {
-    'Flue gas temperature outlet [°C]': 400,
+    [CLE_T_SORTIE]: '', // vide = température d'entrée
     'Ambient air temperature [°C]': 20,
     'Volume of air ingress [Nm3/h]': 0,
     'Thermal losses [%]': 2,
@@ -30,12 +31,11 @@ const ELECTROFILTERFlueGasParameters = ({ innerData, nodeId, currentLanguage = '
   };
 
   const [emissions_ELECTROFILTER, setEmissions_ELECTROFILTER] = useState(() => {
-    const savedEmissions = localStorage.getItem(`emissions_ELECTROFILTER_${nodeId}`);
-    return savedEmissions ? JSON.parse(savedEmissions) : initialEmissions_ELECTROFILTER;
+    return lireParametres(`emissions_ELECTROFILTER_${nodeId}`, initialEmissions_ELECTROFILTER, 400);
   });
 
   useEffect(() => {
-    localStorage.setItem(`emissions_ELECTROFILTER_${nodeId}`, JSON.stringify(emissions_ELECTROFILTER));
+    ecrireParametres(`emissions_ELECTROFILTER_${nodeId}`, emissions_ELECTROFILTER);
   }, [emissions_ELECTROFILTER]);
 
   // Extraction des données d'entrée
@@ -45,11 +45,10 @@ const ELECTROFILTERFlueGasParameters = ({ innerData, nodeId, currentLanguage = '
 
   // Extraction des paramètres du state
   const T_in = T_IN;
-  const T_out = emissions_ELECTROFILTER['Flue gas temperature outlet [°C]'];
+  const T_out = temperatureSortie(emissions_ELECTROFILTER[CLE_T_SORTIE], T_in);
   const T_air = emissions_ELECTROFILTER['Ambient air temperature [°C]'];
   const V_air_ingress = emissions_ELECTROFILTER['Volume of air ingress [Nm3/h]'];
   const Pth = emissions_ELECTROFILTER['Thermal losses [%]'];
-  const T_eau = emissions_ELECTROFILTER['Cooling water temperature [°C]'];
 
   // Calculs des débits massiques
   const FG_CO2_kg_h = FG_IN.CO2;
@@ -71,7 +70,7 @@ const ELECTROFILTERFlueGasParameters = ({ innerData, nodeId, currentLanguage = '
   let FG_air_N2_kg_h = 0;
   let FG_air_CO2_kg_h = 0;
   let FG_air_H2O_kg_h = 0;
-  let Q_eau_kg_h = 0;
+  const Q_eau_kg_h = 0; // équipement sec (comme le BHF) : la baisse de température est une perte thermique
   let Delta_H = 0;
   let H_in_ELECTROFILTER = 0;
   let H_out_ELECTROFILTER = 0;
@@ -86,13 +85,11 @@ const ELECTROFILTERFlueGasParameters = ({ innerData, nodeId, currentLanguage = '
     H_in_ELECTROFILTER = h_fumee(T_in, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     H_out_ELECTROFILTER = h_fumee(T_out + (T_out - T_with_air_ingress_out), FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     Delta_H = H_in_ELECTROFILTER * (1 - Pth / 100) - H_out_ELECTROFILTER;
-    Q_eau_kg_h = Qeau_added_to_be_at_T(T_in, T_eau, T_out + (T_out - T_with_air_ingress_out), Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
   } else {
     T_with_air_ingress_out = T_out;
     H_in_ELECTROFILTER = h_fumee(T_in, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     H_out_ELECTROFILTER = h_fumee(T_out, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     Delta_H = H_in_ELECTROFILTER * (1 - Pth / 100) - H_out_ELECTROFILTER;
-    Q_eau_kg_h = Qeau_added_to_be_at_T(T_in, T_eau, T_out, Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
   }
 
   // Composition des gaz de fumée à l'entrée
@@ -124,6 +121,7 @@ const ELECTROFILTERFlueGasParameters = ({ innerData, nodeId, currentLanguage = '
     innerData.FG_humide_tot = FG_humide_tot_Nm3_h;
     innerData.FG_sec_tot = FG_sec_tot_Nm3_h;
     innerData.T_sortie = T_out;
+    innerData.FG_sortie_kg_h = masses_FG_out_ELECTROFILTER; // envoyée à l'aval (sortieFumees)
     innerData.FG_humide_EAU_tot = FG_humide_EAU_tot_Nm3_h;
     innerData.Q_eau_kg_h = Q_eau_kg_h;
   }
@@ -140,7 +138,6 @@ const ELECTROFILTERFlueGasParameters = ({ innerData, nodeId, currentLanguage = '
   const elementsGeneric = [
     { text: t('Temperature inlet ELECTROFILTER [°C]'), value: fmt(T_in, 1) },
     { text: t('Delta enthalpies [kJ/kg]'), value: fmt(Delta_H, 0) },
-    { text: t('Sprayed/cooling water [kg/h]'), value: fmt(Q_eau_kg_h, 0) },
     { text: t('Outlet flue gas volume [Nm3/h]'), value: fmt(FG_humide_EAU_tot_Nm3_h, 2) },
   ];
 
@@ -206,7 +203,8 @@ const ELECTROFILTERFlueGasParameters = ({ innerData, nodeId, currentLanguage = '
               <input
                 type="number"
                 value={value}
-                onChange={(e) => handleChange(key, parseFloat(e.target.value) || 0)}
+                placeholder={key === CLE_T_SORTIE ? T_in.toFixed(1) : undefined}
+                onChange={(e) => handleChange(key, lireSaisie(key, e.target.value))}
                 style={{
                   flex: '0 0 150px',
                   padding: '8px',

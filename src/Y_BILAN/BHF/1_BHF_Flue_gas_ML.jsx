@@ -6,11 +6,12 @@ import { fh_CO2, fh_H2O, fh_O2, fh_N2 } from '../../A_Transverse_fonction/enthal
 import { H2O_kg_m3, CO2_kg_m3, O2_kg_m3, N2_kg_m3 } from '../../A_Transverse_fonction/conv_calculation';
 import { h_fumee, Qeau_added_to_be_at_T } from '../../A_Transverse_fonction/enthalpy_mix_gas';
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
+import { CLE_T_SORTIE, temperatureSortie, lireSaisie, lireParametres, ecrireParametres } from '../../C_Components/sortieFumees';
 import { translations } from './BHF_traduction';
 
 const BHFFlueGasParameters = ({ innerData, currentLanguage = 'fr', nodeId }) => {
   const initialEmissions_BHF = {
-    'Flue gas temperature outlet [°C]': innerData?.T_OUT || 200,
+    [CLE_T_SORTIE]: '', // vide = température d'entrée
     'Ambient air temperature [°C]': 20,
     'Volume of air ingress [Nm3/h]': 0,
     'Thermal losses [%]': 2,
@@ -23,12 +24,11 @@ const BHFFlueGasParameters = ({ innerData, currentLanguage = 'fr', nodeId }) => 
   };
 
   const [emissions_BHF, setEmissions_BHF] = useState(() => {
-    const savedEmissions = localStorage.getItem(`emissions_BHF_${nodeId}`);
-    return savedEmissions ? JSON.parse(savedEmissions) : initialEmissions_BHF;
+    return lireParametres(`emissions_BHF_${nodeId}`, initialEmissions_BHF, null);
   });
 
   useEffect(() => {
-    localStorage.setItem(`emissions_BHF_${nodeId}`, JSON.stringify(emissions_BHF));
+    ecrireParametres(`emissions_BHF_${nodeId}`, emissions_BHF);
   }, [emissions_BHF, nodeId]);
 
   // Input data with fallback values
@@ -38,7 +38,7 @@ const BHFFlueGasParameters = ({ innerData, currentLanguage = 'fr', nodeId }) => 
   const FG_IN = innerData?.FG_OUT_kg_h || { CO2: 1, H2O: 1, O2: 1, N2: 1 };
 
   // Extract parameters from state
-  const T_out = emissions_BHF['Flue gas temperature outlet [°C]'];
+  const T_out = temperatureSortie(emissions_BHF[CLE_T_SORTIE], T_IN);
   const T_air = emissions_BHF['Ambient air temperature [°C]'];
   const V_air_ingress = emissions_BHF['Volume of air ingress [Nm3/h]'];
   const Pth = emissions_BHF['Thermal losses [%]'];
@@ -116,6 +116,7 @@ const BHFFlueGasParameters = ({ innerData, currentLanguage = 'fr', nodeId }) => 
     innerData.FG_humide_tot = FG_humide_tot_m3_h;
     innerData.FG_sec_tot = FG_sec_tot_m3_h;
     innerData.T_sortie = T_out;
+    innerData.FG_sortie_kg_h = masses_FG_out_BHF; // envoyée à l'aval (sortieFumees)
     innerData.Pin_mmCE = P_IN;
     innerData.FG_humide_EAU_tot = FG_humide_EAU_tot_m3_h;
     innerData.Q_eau_kg_h = Q_eau_kg_h;
@@ -196,7 +197,8 @@ const BHFFlueGasParameters = ({ innerData, currentLanguage = 'fr', nodeId }) => 
               <input
                 type="number"
                 value={value}
-                onChange={(e) => handleChange(key, parseFloat(e.target.value) || 0)}
+                placeholder={key === CLE_T_SORTIE ? T_IN.toFixed(1) : undefined}
+                onChange={(e) => handleChange(key, lireSaisie(key, e.target.value))}
                 style={{
                   flex: '0 0 150px',
                   padding: '8px',

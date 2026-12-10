@@ -12,6 +12,7 @@ import '../../index.css';
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './COOLINGTOWER_traduction';
 import { useEnvoiAuto } from '../../C_Components/envoiAuto';
+import { sortieFumees } from '../../C_Components/sortieFumees';
 
 
 
@@ -28,7 +29,7 @@ const COOLINGTOWERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, 
   {name: 'Pollutant Emissions', content: <COOLINGTOWERFlueGasPollutantEmission  innerData={innerData}setInnerData={setInnerData}currentLanguage={currentLanguage} nodeId={nodeId} />,},
   {name: 'Design', content: < COOLINGTOWERDesign innerData={innerData}setInnerData={setInnerData}currentLanguage={currentLanguage} nodeId={nodeId} /> },
   {affichage: true, name: 'Opex', content: < COOLINGTOWEROpex innerData={innerData}setInnerData={setInnerData}currentLanguage={currentLanguage} nodeId={nodeId} /> },
-  {affichage: true, name: 'Rapport', content: <COOLINGTOWER_Report innerData={innerData} currentLanguage={currentLanguage} nodeId={nodeId} />},
+  {affichage: true, name: 'Rapport', content: <COOLINGTOWER_Report innerData={{ ...innerData, ...sortieFumees(innerData) }} currentLanguage={currentLanguage} nodeId={nodeId} />},
   ];
 
   const [activeTab, setActiveTab] = useState(tabs[0].name); // Onglet actif par défaut
@@ -41,9 +42,9 @@ const COOLINGTOWERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, 
     onSendData({
       result: {
         ...innerData,
-        FG_OUT_kg_h : innerData['FG_OUT_kg_h'],
+        // T, débits et composition des fumées en sortie (l'amont est dans innerData.T_OUT / FG_OUT_kg_h)
+        ...sortieFumees(innerData),
         PollutantInput : innerData['PInput'] || innerData['PollutantInput'] || {},
-        T_OUT : innerData['T_OUT'],
         PollutantOutput : innerData['PollutantOutput'] || innerData['Poutput'] || {},
         ResidusOutput : innerData['Residus'] || innerData['ResidusOutput'] || {},
         MasseDechet : innerData['masse'],

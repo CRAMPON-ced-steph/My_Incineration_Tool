@@ -2,15 +2,16 @@ import React, { useState, useEffect, useCallback } from 'react';
 import MassCalculator from '../../C_Components/Tableau_fumee_inverse';
 import TableGeneric from '../../C_Components/Tableau_generique';
 import { H2O_kg_m3, CO2_kg_m3, O2_kg_m3, N2_kg_m3 } from '../../A_Transverse_fonction/conv_calculation';
-import { h_fumee, Qeau_added_to_be_at_T } from '../../A_Transverse_fonction/enthalpy_mix_gas';
+import { h_fumee } from '../../A_Transverse_fonction/enthalpy_mix_gas';
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
+import { CLE_T_SORTIE, temperatureSortie, lireSaisie, lireParametres, ecrireParametres } from '../../C_Components/sortieFumees';
 import { translations } from './CYCLONE_traduction';
 import '../../index.css';
 
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
 const CYCLONEFlueGasParameters = ({ innerData, nodeId, currentLanguage = 'fr' }) => {
   const initialEmissions_CYCLONE = {
-    'Flue gas temperature outlet [°C]': 400,
+    [CLE_T_SORTIE]: '', // vide = température d'entrée
     'Ambient air temperature [°C]': 20,
     'Volume of air ingress [Nm3/h]': 0,
     'Thermal losses [%]': 2,
@@ -23,12 +24,11 @@ const CYCLONEFlueGasParameters = ({ innerData, nodeId, currentLanguage = 'fr' })
   };
 
   const [emissions_CYCLONE, setEmissions_CYCLONE] = useState(() => {
-    const savedEmissions = localStorage.getItem(`emissions_CYCLONE_${nodeId}`);
-    return savedEmissions ? JSON.parse(savedEmissions) : initialEmissions_CYCLONE;
+    return lireParametres(`emissions_CYCLONE_${nodeId}`, initialEmissions_CYCLONE, 400);
   });
 
   useEffect(() => {
-    localStorage.setItem(`emissions_CYCLONE_${nodeId}`, JSON.stringify(emissions_CYCLONE));
+    ecrireParametres(`emissions_CYCLONE_${nodeId}`, emissions_CYCLONE);
   }, [emissions_CYCLONE]);
 
   // Input data with fallback values
@@ -37,11 +37,10 @@ const CYCLONEFlueGasParameters = ({ innerData, nodeId, currentLanguage = 'fr' })
   const FG_IN = innerData?.FG_OUT_kg_h || { CO2: 1, H2O: 1, O2: 1, N2: 1 };
 
   // Extract parameters from state
-  const T_out = emissions_CYCLONE['Flue gas temperature outlet [°C]'];
+  const T_out = temperatureSortie(emissions_CYCLONE[CLE_T_SORTIE], T_in);
   const T_air = emissions_CYCLONE['Ambient air temperature [°C]'];
   const V_air_ingress = emissions_CYCLONE['Volume of air ingress [Nm3/h]'];
   const Pth = emissions_CYCLONE['Thermal losses [%]'];
-  const T_eau = emissions_CYCLONE['Cooling water temperature [°C]'];
 
   // Calculate mass flows
   const FG_CO2_kg_h = FG_IN.CO2;
@@ -63,7 +62,7 @@ const CYCLONEFlueGasParameters = ({ innerData, nodeId, currentLanguage = 'fr' })
   let FG_air_N2_kg_h = 0;
   let FG_air_CO2_kg_h = 0;
   let FG_air_H2O_kg_h = 0;
-  let Q_eau_kg_h = 0;
+  const Q_eau_kg_h = 0; // équipement sec (comme le BHF) : la baisse de température est une perte thermique
   let Delta_H = 0;
   let H_in_CYCLONE = 0;
   let H_out_CYCLONE = 0;
@@ -78,13 +77,11 @@ const CYCLONEFlueGasParameters = ({ innerData, nodeId, currentLanguage = 'fr' })
     H_in_CYCLONE = h_fumee(T_in, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     H_out_CYCLONE = h_fumee(T_out + (T_out - T_with_air_ingress_out), FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     Delta_H = H_in_CYCLONE * (1 - Pth / 100) - H_out_CYCLONE;
-    Q_eau_kg_h = Qeau_added_to_be_at_T(T_in, T_eau, T_out + (T_out - T_with_air_ingress_out), Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
   } else {
     T_with_air_ingress_out = T_out;
     H_in_CYCLONE = h_fumee(T_in, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     H_out_CYCLONE = h_fumee(T_out, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     Delta_H = H_in_CYCLONE * (1 - Pth / 100) - H_out_CYCLONE;
-    Q_eau_kg_h = Qeau_added_to_be_at_T(T_in, T_eau, T_out, Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
   }
 
   // Output composition
@@ -115,6 +112,7 @@ const CYCLONEFlueGasParameters = ({ innerData, nodeId, currentLanguage = 'fr' })
     innerData.FG_humide_tot = FG_humide_tot_m3_h;
     innerData.FG_sec_tot = FG_sec_tot_m3_h;
     innerData.T_sortie = T_out;
+    innerData.FG_sortie_kg_h = masses_FG_out_CYCLONE; // envoyée à l'aval (sortieFumees)
     innerData.Pin_mmCE = P_in;
     innerData.FG_humide_EAU_tot = FG_humide_EAU_tot_m3_h;
     innerData.Q_eau_kg_h = Q_eau_kg_h;
@@ -131,7 +129,6 @@ const CYCLONEFlueGasParameters = ({ innerData, nodeId, currentLanguage = 'fr' })
   const elementsGeneric = [
     { text: t('Temperature inlet CYCLONE [°C]'), value: fmt(T_in, 1) },
     { text: t('Delta enthalpies [kJ/kg]'), value: fmt(Delta_H, 0) },
-    { text: t('Sprayed/cooling water [kg/h]'), value: fmt(Q_eau_kg_h, 0) },
     { text: t('Outlet flue gas volume [Nm3/h]'), value: fmt(FG_humide_EAU_tot_m3_h, 2) },
   ];
 
@@ -195,7 +192,8 @@ const CYCLONEFlueGasParameters = ({ innerData, nodeId, currentLanguage = 'fr' })
               <input
                 type="number"
                 value={value}
-                onChange={(e) => handleChange(key, parseFloat(e.target.value) || 0)}
+                placeholder={key === CLE_T_SORTIE ? T_in.toFixed(1) : undefined}
+                onChange={(e) => handleChange(key, lireSaisie(key, e.target.value))}
                 style={{
                   flex: '0 0 150px',
                   padding: '8px',
