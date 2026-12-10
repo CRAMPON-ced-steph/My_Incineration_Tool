@@ -6,6 +6,7 @@ import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './SATURATOR_traduction';
 import { qdTranslations } from './SATURATOR_Design_traduction';
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
+import AutoSize from '../../C_Components/AutoSize';
 
 // ═══════════════════════════════════════════════════════════════════
 // QUENCH DESIGN — Portage du module VB.NET Pyrofluid
@@ -307,6 +308,42 @@ export function calculSaturator(inp) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// AUTO SIZE — diamètre de la colonne et du cône
+// - colonne : plus petit diamètre standard donnant une vitesse de passage ≤ 15 m/s (plage 10–15) ;
+// - cône : celui de la table standard si la vitesse au cône est dans la plage 30–40 m/s, sinon le plus
+//   proche de la table qui y ramène la vitesse (arrondi à 5 mm) ;
+// - au-delà de 1,5 m : diamètre calculé par pas de 0,05 m (alerte horsGamme) ; < 10 m/s dans le plus
+//   petit : 0,55 m avec le cône standard (alerte sousGamme).
+// Les vitesses et la température de saturation ne dépendent pas de la taille essayée : un seul calcul.
+// Retourne null si la saturation n'est pas calculable.
+// ═══════════════════════════════════════════════════════════════════
+const V_COLONNE = [10, 15]; // m/s
+const V_CONE = [30, 40];    // m/s
+const CONE_SUR_COLONNE = 0.82; // rapport des diamètres de la table standard
+const aire = (d) => (Math.PI * d * d) / 4;
+
+export function dimensionnerSaturateur(inp) {
+  const D0 = DIAM_QUENCH[0];
+  const r = calculSaturator({ ...inp, diamQuench: D0, chkCone: false });
+  if (!r || r.erreurTs || !(r.vitesse > 0) || !(r.vPassage > 0)) return null;
+  const qEntree = r.vitesse * aire(D0);      // m³/s réels, fumées entrantes
+  const qSortie = r.vPassage * r.sPassage;   // m³/s réels, fumées épurées
+
+  const standard = DIAM_QUENCH.find((d) => qEntree / aire(d) <= V_COLONNE[1]);
+  const diamQuench = standard ?? Math.ceil(Math.sqrt((4 * qEntree) / (Math.PI * V_COLONNE[1])) * 20 - 1e-9) / 20;
+  const alerte = !standard ? 'horsGamme' : qEntree / aire(diamQuench) < V_COLONNE[0] ? 'sousGamme' : null;
+
+  const vCone = (mm) => qSortie / (aire(diamQuench) - aire(mm / 1000));
+  let diamCone = DIAM_CONE_AUTO[diamQuench] ?? Math.round((diamQuench * CONE_SUR_COLONNE * 1000) / 5) * 5;
+  // diamètre du cône donnant exactement la vitesse v au passage
+  const conePour = (v) => 1000 * Math.sqrt((4 * Math.max(0, aire(diamQuench) - qSortie / v)) / Math.PI);
+  if (alerte === 'sousGamme') return { diamQuench, diamCone, chkCone: false, alerte };
+  if (vCone(diamCone) < V_CONE[0]) diamCone = Math.ceil(conePour(V_CONE[0]) / 5) * 5;
+  else if (vCone(diamCone) > V_CONE[1]) diamCone = Math.floor(conePour(V_CONE[1]) / 5) * 5;
+  return { diamQuench, diamCone, chkCone: diamCone !== DIAM_CONE_AUTO[diamQuench], alerte };
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // COMPOSANTS UI — définis au niveau module pour avoir des références
 // stables entre renders et éviter la perte de focus sur les inputs.
 // ═══════════════════════════════════════════════════════════════════
@@ -369,7 +406,7 @@ const QInField = ({ label, value, onChange, step = '0.01', disabled = false, t }
 // ═══════════════════════════════════════════════════════════════════
 // COMPOSANT
 // ═══════════════════════════════════════════════════════════════════
-const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN, currentLanguage = 'fr' }) => {
+const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN, currentLanguage = 'fr', nodeId }) => {
   const languageCode = getLanguageCode(currentLanguage);
   const t = useCallback((key) =>
     qdTranslations[languageCode]?.[key] ||
@@ -425,10 +462,23 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
 
   const [fumees, setFumees] = useState(() => ({ ...defaultsFromNode(), pTotal: getInitialValue('P_OUT', 0) }));
 
-  const [quenchParams, setQuenchParams] = useState({
-    diamQuench: getInitialValue('Quench_diameter_std', 0.55),
-    chkCone: getInitialValue('QD_chkCone', false),
-    diamCone: getInitialValue('QD_diamCone', 445),
+  // Taille enregistrée avec le résultat du nœud, sous une clé propre à ce nœud : Quench_diameter_std et
+  // QD_* sont aussi écrits par un QUENCH placé en amont. Projets antérieurs à l'Auto size (QD_inputs) :
+  // un diamètre ou un cône choisi à la main est gardé, la valeur par défaut (0,55 m) passe en Auto size.
+  const cleTaille = `SAT_taille_${nodeId}`;
+  const [tailleInitiale] = useState(() => {
+    const taille = innerData?.[cleTaille];
+    if (taille) return taille;
+    const { diamQuench = 0.55, chkCone = false, diamCone = 445 } = innerData?.QD_inputs || {};
+    return { autoSize: diamQuench === 0.55 && !chkCone, diamQuench, chkCone, diamCone };
+  });
+  const [autoSize, setAutoSize] = useState(tailleInitiale.autoSize);
+
+  // Valeurs saisies. `quenchParams` (plus bas) = valeurs utilisées : taille de l'Auto size s'il est actif.
+  const [saisie, setSaisie] = useState({
+    diamQuench: tailleInitiale.diamQuench,
+    chkCone: tailleInitiale.chkCone,
+    diamCone: tailleInitiale.diamCone,
     tempEauAp: getInitialValue('QD_tempEauAp', 25),
     effVenturi: getInitialValue('QD_effVenturi', 0.6),
     diamGouttes: getInitialValue('QD_diamGouttes', 700),
@@ -448,6 +498,14 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
   const rechargerDepuisFlux = () => {
     setFumees((s) => ({ ...s, ...defaultsFromNode() }));
   };
+
+  const taille = useMemo(
+    () => (autoSize ? dimensionnerSaturateur({ ...fumees, ...saisie }) : null),
+    [autoSize, fumees, saisie]
+  );
+  const quenchParams = useMemo(() => (taille
+    ? { ...saisie, diamQuench: taille.diamQuench, chkCone: taille.chkCone, diamCone: taille.diamCone }
+    : saisie), [saisie, taille]);
 
   // ─── Calcul ───
   const r = useMemo(
@@ -509,6 +567,9 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
       QD_coefHautSat: quenchParams.coefHautSat,
       QD_modeOrigine: quenchParams.modeOrigine,
       QD_concHClRec: quenchParams.concHClRec,
+      [cleTaille]: {
+        autoSize, diamQuench: quenchParams.diamQuench, chkCone: quenchParams.chkCone, diamCone: quenchParams.diamCone,
+      },
       ...(r && !r.erreurTs
         ? {
             QD: r,
@@ -529,7 +590,7 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
     if (json === lastSync.current) return;
     lastSync.current = json;
     setInnerData((prev) => ({ ...prev, ...payload }));
-  }, [r, fumees, quenchParams, typeEau, P_out_mmCE, PDC_mmCE, usePventuri, Conso_elec_pompe_reelle_kW, Puissance_pompe_kW, Rendement_pompe, setInnerData, t]);
+  }, [r, fumees, quenchParams, autoSize, cleTaille, typeEau, P_out_mmCE, PDC_mmCE, usePventuri, Conso_elec_pompe_reelle_kW, Puissance_pompe_kW, Rendement_pompe, setInnerData, t]);
 
   // ─── Avertissements (plages legacy, MsgBox → bandeaux) ───
   const warnings = [];
@@ -552,7 +613,19 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
   });
 
   const setF = useCallback((k) => (v) => setFumees((s) => ({ ...s, [k]: v })), []);
-  const setQ = useCallback((k) => (v) => setQuenchParams((s) => ({ ...s, [k]: v })), []);
+  const setQ = useCallback((k) => (v) => setSaisie((s) => ({ ...s, [k]: v })), []);
+  // Taille choisie à la main : on part des valeurs affichées et l'Auto size est coupé (pas si la valeur
+  // n'a pas changé : le champ renvoie sa valeur quand on en sort)
+  const setTaille = (k) => (v) => {
+    if (v === quenchParams[k]) return;
+    // le cône calculé par l'Auto size ne vaut que pour son diamètre : retour au cône standard
+    setSaisie({ ...quenchParams, ...(autoSize && k === 'diamQuench' && { chkCone: false }), [k]: v });
+    setAutoSize(false);
+  };
+  const basculerAutoSize = () => {
+    if (autoSize) setSaisie(quenchParams); // coupé : la taille trouvée reste et devient modifiable
+    setAutoSize(!autoSize);
+  };
 
   // ─── Tables de résultats ───
   const elements_PDC = [{ text: t('Pression de sortie [mmCE]'), value: fmt(P_out_mmCE, 2) }];
@@ -617,7 +690,7 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
-            onClick={() => setQuenchParams((s) => ({ ...s, modeOrigine: !s.modeOrigine }))}
+            onClick={() => setSaisie((s) => ({ ...s, modeOrigine: !s.modeOrigine }))}
             title={t('QD_origin_mode_hint')}
             style={{ padding: '6px 12px', background: quenchParams.modeOrigine ? '#b45309' : '#e5e7eb', color: quenchParams.modeOrigine ? 'white' : '#374151', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
           >
@@ -690,16 +763,20 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
             <div style={{ width: '100%', maxWidth: '300px' }}><SprayTower /></div>
           </div>
           <div style={{ flex: 1.4, display: 'grid', gap: '12px' }}>
+            <AutoSize
+              actif={autoSize} onToggle={basculerAutoSize} alerte={taille?.alerte} max={DIAM_QUENCH.at(-1)}
+              valeur={taille && `Ø ${fmt(taille.diamQuench, 2)} m`} currentLanguage={currentLanguage}
+            />
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <label style={{ flex: 1, minWidth: '250px', textAlign: 'right', fontWeight: '500', color: '#333' }}>
                 {t('Quench diameter [m]')} :
               </label>
               <select
                 value={quenchParams.diamQuench}
-                onChange={(e) => setQ('diamQuench')(parseFloat(e.target.value))}
+                onChange={(e) => setTaille('diamQuench')(parseFloat(e.target.value))}
                 style={{ flex: '0 0 150px', padding: '8px', border: '1px solid #7cc7d8', borderRadius: '4px', backgroundColor: '#e0f7fa', textAlign: 'right', fontFamily: 'monospace' }}
               >
-                {DIAM_QUENCH.map((d) => (
+                {(DIAM_QUENCH.includes(quenchParams.diamQuench) ? DIAM_QUENCH : [...DIAM_QUENCH, quenchParams.diamQuench]).map((d) => (
                   <option key={d} value={d}>{d.toFixed(2)}</option>
                 ))}
               </select>
@@ -708,10 +785,10 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
               <label style={{ flex: 1, minWidth: '250px', textAlign: 'right', fontWeight: '500', color: '#333' }}>
                 {t('QD_cone_saisi')} :
               </label>
-              <input type="checkbox" checked={quenchParams.chkCone} onChange={(e) => setQ('chkCone')(e.target.checked)} />
+              <input type="checkbox" checked={quenchParams.chkCone} onChange={(e) => setTaille('chkCone')(e.target.checked)} />
             </div>
             <QInField label="QD_diam_cone" value={quenchParams.chkCone ? quenchParams.diamCone : (DIAM_CONE_AUTO[quenchParams.diamQuench] || 0)}
-              onChange={setQ('diamCone')} disabled={!quenchParams.chkCone} step="5" t={t} />
+              onChange={setTaille('diamCone')} disabled={!quenchParams.chkCone} step="5" t={t} />
             <QInField label="QD_temp_eau_appoint" value={quenchParams.tempEauAp} onChange={setQ('tempEauAp')} step="1" t={t} />
             {/* Calcul corrigé : concentration saisie ; mode d'origine : calculée par la boucle du VB */}
             <QInField label="QD_conc_hcl_rec_saisie" value={quenchParams.concHClRec} onChange={setQ('concHClRec')} step="0.1" disabled={quenchParams.modeOrigine} t={t} />
