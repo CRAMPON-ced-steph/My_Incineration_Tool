@@ -17,6 +17,7 @@ export const translations = {
     "Ambient air temperature [°C]": "Température de l'air ambiant [°C]",
     "Volume of air ingress [Nm3/h]": "Volume d'entrée d'air [Nm3/h]",
     "Thermal losses [%]": "Pertes thermiques [%]",
+    SCR_sortie_limitee: "Un laveur ne réchauffe pas les fumées : sortie limitée à la température d’entrée",
     "Cooling water temperature [°C]": "Température de l'eau de refroidissement [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Temperature inlet SCRUBBER [°C]": "Température entrée SCRUBBER [°C]",
@@ -338,6 +339,7 @@ export const translations = {
     "Ambient air temperature [°C]": "Ambient air temperature [°C]",
     "Volume of air ingress [Nm3/h]": "Volume of air ingress [Nm3/h]",
     "Thermal losses [%]": "Thermal losses [%]",
+    SCR_sortie_limitee: "A scrubber does not heat the flue gas: outlet limited to the inlet temperature",
     "Cooling water temperature [°C]": "Cooling water temperature [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Température (°C)": "Temperature (°C)",
@@ -623,6 +625,7 @@ export const translations = {
     "Ambient air temperature [°C]": "Umgebungslufttemperatur [°C]",
     "Volume of air ingress [Nm3/h]": "Lufteinlassvolumen [Nm³/h]",
     "Thermal losses [%]": "Wärmeverluste [%]",
+    SCR_sortie_limitee: "Ein Wäscher erwärmt das Rauchgas nicht: Austritt auf die Eintrittstemperatur begrenzt",
     "Cooling water temperature [°C]": "Kühlwassertemperatur [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Température (°C)": "Temperatur (°C)",
@@ -908,6 +911,7 @@ export const translations = {
     "Ambient air temperature [°C]": "Temperatura del aire ambiente [°C]",
     "Volume of air ingress [Nm3/h]": "Volumen de entrada de aire [Nm³/h]",
     "Thermal losses [%]": "Pérdidas térmicas [%]",
+    SCR_sortie_limitee: "Un lavador no calienta los gases: salida limitada a la temperatura de entrada",
     "Cooling water temperature [°C]": "Temperatura del agua de enfriamiento [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Température (°C)": "Temperatura (°C)",
@@ -1193,6 +1197,7 @@ export const translations = {
     "Ambient air temperature [°C]": "Temperatura aria ambiente [°C]",
     "Volume of air ingress [Nm3/h]": "Volume ingresso aria [Nm³/h]",
     "Thermal losses [%]": "Perdite termiche [%]",
+    SCR_sortie_limitee: "Uno scrubber non riscalda i fumi: uscita limitata alla temperatura di ingresso",
     "Cooling water temperature [°C]": "Temperatura acqua di raffreddamento [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Température (°C)": "Temperatura (°C)",
@@ -1478,6 +1483,7 @@ export const translations = {
     "Ambient air temperature [°C]": "Temperatura do ar ambiente [°C]",
     "Volume of air ingress [Nm3/h]": "Volume de entrada de ar [Nm³/h]",
     "Thermal losses [%]": "Perdas térmicas [%]",
+    SCR_sortie_limitee: "Um lavador não aquece os gases: saída limitada à temperatura de entrada",
     "Cooling water temperature [°C]": "Temperatura da água de arrefecimento [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Température (°C)": "Temperatura (°C)",
@@ -1763,6 +1769,7 @@ export const translations = {
     "Ambient air temperature [°C]": "环境空气温度 [°C]",
     "Volume of air ingress [Nm3/h]": "空气进入体积 [Nm³/h]",
     "Thermal losses [%]": "热损失 [%]",
+    SCR_sortie_limitee: "洗涤塔不会加热烟气：出口温度限制为入口温度",
     "Cooling water temperature [°C]": "冷却水温度 [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Température (°C)": "温度 (°C)",
@@ -2048,6 +2055,7 @@ export const translations = {
     "Ambient air temperature [°C]": "環境空気温度 [°C]",
     "Volume of air ingress [Nm3/h]": "空気進入量 [Nm³/h]",
     "Thermal losses [%]": "熱損失 [%]",
+    SCR_sortie_limitee: "スクラバーは排ガスを加熱しません：出口温度は入口温度を上限とします",
     "Cooling water temperature [°C]": "冷却水温度 [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Température (°C)": "温度 (°C)",
@@ -2333,6 +2341,7 @@ export const translations = {
     "Ambient air temperature [°C]": "Температура окружающего воздуха [°C]",
     "Volume of air ingress [Nm3/h]": "Объем поступления воздуха [Nm³/h]",
     "Thermal losses [%]": "Тепловые потери [%]",
+    SCR_sortie_limitee: "Скруббер не нагревает дымовые газы: выход ограничен температурой на входе",
     "Cooling water temperature [°C]": "Температура охлаждающей воды [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Température (°C)": "Температура (°C)",
@@ -2618,6 +2627,7 @@ export const translations = {
     "Ambient air temperature [°C]": "درجة حرارة الهواء المحيط [°C]",
     "Volume of air ingress [Nm3/h]": "حجم دخول الهواء [Nm³/h]",
     "Thermal losses [%]": "الخسائر الحرارية [%]",
+    SCR_sortie_limitee: "جهاز الغسل لا يسخّن الغازات: المخرج محدود بدرجة حرارة المدخل",
     "Cooling water temperature [°C]": "درجة حرارة ماء التبريد [°C]",
     // — Ajouts audit i18n (2026-07) —
     "Température (°C)": "درجة الحرارة (°م)",

@@ -1,18 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
 import { cp_ref } from '../../A_Transverse_fonction/constantes';
-import { 
-  Calculator, 
-  Settings, 
-  Thermometer, 
-  Zap, 
-  CheckCircle, 
-  AlertTriangle, 
-  XCircle,
-  BarChart3,
-  FileText,
-  Download
-} from 'lucide-react';
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './WHB_traduction';
 
@@ -166,41 +154,41 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
   };
 
   const containerStyle = {
-    minHeight: '100vh',
-    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
     padding: '20px',
     fontFamily: 'Arial, sans-serif'
   };
 
   const cardStyle = {
     background: 'white',
-    borderRadius: '12px',
-    boxShadow: '0 4px 16px rgba(0,0,0,0.1)',
-    margin: '20px 0',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    margin: '0 0 20px 0',
     overflow: 'hidden'
   };
 
   const headerStyle = {
-    padding: '16px 24px',
-    background: 'linear-gradient(135deg, #4a90e2, #357abd)',
-    color: 'white',
-    cursor: 'pointer',
+    padding: '10px 16px',
+    background: '#f3f4f6',
+    color: '#1a202c',
+    fontWeight: 'bold',
+    borderBottom: '1px solid #ddd',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between'
   };
 
   const contentStyle = {
-    padding: '24px'
+    padding: '16px'
   };
 
   const inputStyle = {
     width: '100%',
-    padding: '10px 12px',
-    border: '2px solid #e1e5e9',
-    borderRadius: '8px',
+    boxSizing: 'border-box',
+    padding: '8px',
+    border: '1px solid #ccc',
+    borderRadius: '4px',
     fontSize: '14px',
-    marginBottom: '16px'
+    marginBottom: '8px'
   };
 
   const gridStyle = {
@@ -214,23 +202,11 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
       <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
         
         {/* Header */}
-        <div style={{ textAlign: 'center', marginBottom: '30px', color: 'white' }}>
-          <div style={{
-            width: '60px',
-            height: '60px',
-            background: '#4a90e2',
-            borderRadius: '50%',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: '16px'
-          }}>
-            <Calculator size={30} color="white" />
-          </div>
-          <h1 style={{ margin: '0 0 8px 0', fontSize: '2rem' }}>
+        <div style={{ marginBottom: '20px', color: '#1a202c' }}>
+          <h2 style={{ margin: '0 0 4px 0' }}>
             {t('boilerTubesCalculator', lang)}
-          </h1>
-          <p style={{ margin: 0, fontSize: '1.1rem', opacity: 0.9 }}>
+          </h2>
+          <p style={{ margin: 0, color: '#555' }}>
             {t('dimensioningEN12952', lang)}
           </p>
         </div>
@@ -242,11 +218,8 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
             
             {/* Section Données de Base */}
             <div style={cardStyle}>
-              <div style={headerStyle} onClick={() => setShowDonneesBase(!showDonneesBase)}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Settings size={20} />
-                  <span>{t('basicData', lang)}</span>
-                </div>
+              <div style={{ ...headerStyle, cursor: 'pointer' }} onClick={() => setShowDonneesBase(!showDonneesBase)}>
+                <span>{t('basicData', lang)}</span>
                 <span style={{ transform: showDonneesBase ? 'rotate(180deg)' : 'rotate(0deg)' }}>▼</span>
               </div>
               {showDonneesBase && (
@@ -280,7 +253,7 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
                     
                     <div>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '4px' }}>
-                        {t('vaporFlow', lang)} (kg/h)
+                        {t('vaporFlow', lang)}
                       </label>
                       <input
                         type="number"
@@ -306,7 +279,7 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
                     
                     <div>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '4px' }}>
-                        {t('wasteHHV', lang)} (MJ/kg)
+                        {t('wasteHHV', lang)}
                       </label>
                       <input
                         type="number"
@@ -338,11 +311,8 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
 
             {/* Section Matériaux */}
             <div style={cardStyle}>
-              <div style={headerStyle} onClick={() => setShowMateriaux(!showMateriaux)}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Thermometer size={20} />
-                  <span>{t('materialCharacteristics', lang)}</span>
-                </div>
+              <div style={{ ...headerStyle, cursor: 'pointer' }} onClick={() => setShowMateriaux(!showMateriaux)}>
+                <span>{t('materialCharacteristics', lang)}</span>
                 <span style={{ transform: showMateriaux ? 'rotate(180deg)' : 'rotate(0deg)' }}>▼</span>
               </div>
               {showMateriaux && (
@@ -370,7 +340,7 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
                     
                     <div>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '4px' }}>
-                        {t('admissibleStress', lang)} (N/mm²)
+                        {t('admissibleStress', lang)}
                       </label>
                       <input
                         type="number"
@@ -398,7 +368,7 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
                     
                     <div>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '4px' }}>
-                        {t('corrosionAllowance', lang)} (mm)
+                        {t('corrosionAllowance', lang)}
                       </label>
                       <input
                         type="number"
@@ -416,11 +386,8 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
 
             {/* Section Géométrie */}
             <div style={cardStyle}>
-              <div style={headerStyle} onClick={() => setShowGeometrie(!showGeometrie)}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Zap size={20} />
-                  <span>{t('bodyGeometry', lang)}</span>
-                </div>
+              <div style={{ ...headerStyle, cursor: 'pointer' }} onClick={() => setShowGeometrie(!showGeometrie)}>
+                <span>{t('bodyGeometry', lang)}</span>
                 <span style={{ transform: showGeometrie ? 'rotate(180deg)' : 'rotate(0deg)' }}>▼</span>
               </div>
               {showGeometrie && (
@@ -428,7 +395,7 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
                   <div style={gridStyle}>
                     <div>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '4px' }}>
-                        {t('bodyInnerDiameter', lang)} (mm)
+                        {t('bodyInnerDiameter', lang)}
                       </label>
                       <input
                         type="number"
@@ -441,7 +408,7 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
                     
                     <div>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '4px' }}>
-                        {t('bodyLength', lang)} (mm)
+                        {t('bodyLength', lang)}
                       </label>
                       <input
                         type="number"
@@ -467,7 +434,7 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
                     
                     <div>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '4px' }}>
-                        {t('tubeOuterDiameter', lang)} (mm)
+                        {t('tubeOuterDiameter', lang)}
                       </label>
                       <input
                         type="number"
@@ -480,7 +447,7 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
                     
                     <div>
                       <label style={{ display: 'block', fontWeight: 'bold', marginBottom: '4px' }}>
-                        {t('tubeInnerDiameter', lang)} (mm)
+                        {t('tubeInnerDiameter', lang)}
                       </label>
                       <input
                         type="number"
@@ -503,20 +470,17 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
             {messages.length > 0 && (
               <div style={cardStyle}>
                 <div style={headerStyle}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <BarChart3 size={20} />
-                    <span>{t('checks', lang)}</span>
-                  </div>
+                  <span>{t('checks', lang)}</span>
                 </div>
                 <div style={contentStyle}>
                   {messages.map((msg, idx) => (
                     <div key={idx} style={{
-                      padding: '12px',
-                      borderRadius: '8px',
+                      padding: '10px',
+                      borderRadius: '4px',
                       marginBottom: '8px',
                       background: msg.type === 'success' ? '#f0fdf4' : msg.type === 'warning' ? '#fffbeb' : '#fef2f2',
                       color: msg.type === 'success' ? '#166534' : msg.type === 'warning' ? '#92400e' : '#991b1b',
-                      border: `2px solid ${msg.type === 'success' ? '#22c55e' : msg.type === 'warning' ? '#f59e0b' : '#ef4444'}`
+                      border: `1px solid ${msg.type === 'success' ? '#22c55e' : msg.type === 'warning' ? '#f59e0b' : '#ef4444'}`
                     }}>
                       {msg.texte}
                     </div>
@@ -529,28 +493,25 @@ export default function CalculateurChaudiere({ currentLanguage = 'fr' }) {
             {resultats && (
               <div style={cardStyle}>
                 <div style={headerStyle}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Calculator size={20} />
-                    <span>{t('mainResults', lang)}</span>
-                  </div>
+                  <span>{t('mainResults', lang)}</span>
                 </div>
                 <div style={contentStyle}>
-                  <div style={{ marginBottom: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
                     <strong>{t('calculationPressure', lang)}:</strong> {fmt(resultats.pressionCalcul, 1)} {t('bar', lang)}
                   </div>
-                  <div style={{ marginBottom: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
                     <strong>{t('bodyThickness', lang)}:</strong> {fmt(resultats.epaisseurCorps, 1)} mm
                   </div>
-                  <div style={{ marginBottom: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
                     <strong>{t('tubeThickness', lang)}:</strong> {fmt(resultats.epaisseurTubes, 1)} mm
                   </div>
-                  <div style={{ marginBottom: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
                     <strong>{t('steamPower', lang)}:</strong> {fmt(resultats.puissanceVapeur, 0)} kW
                   </div>
-                  <div style={{ marginBottom: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
                     <strong>{t('wasteFlow', lang)}:</strong> {fmt(resultats.debitDechets, 0)} kg/h
                   </div>
-                  <div style={{ marginBottom: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
+                  <div style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
                     <strong>{t('globalEfficiency', lang)}:</strong> {fmt(resultats.rendementGlobal, 1)} {t('percent', lang)}
                   </div>
                 </div>

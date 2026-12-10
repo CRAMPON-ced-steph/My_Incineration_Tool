@@ -93,18 +93,21 @@ const parseValue = (v) => { const p = parseFloat(v); return isNaN(p) ? 0 : p; };
 //   - Ts résolue par la saturation (Psat(Ts) exacte) et le bilan enthalpique global ensemble :
 //     fumées entrantes + appoint à T appoint + absorption HCl = fumées saturées à Ts + purge à Ts
 //     (l'eau d'appoint évaporée est chauffée par les fumées ; plus de terme EntEauAppointTs)
+// Fumées sans HCl : pas de solution dans Pyrofluid (concentration et purge acides indéterminées) →
+//   calcul corrigé dans les deux modes, recirculation d'eau pure, purge nulle.
 // ═══════════════════════════════════════════════════════════════════
 export const CONC_HCL_REC_DEFAUT = 1; // % massique
 
 export function calculSaturator(inp) {
-  const ORI = !!inp.modeOrigine;
+  const sansHCl = !(inp.mHCl > 0);
+  const ORI = !!inp.modeOrigine && !sansHCl;
   const T = inp.tempFumees;
-  const masIn = { CO2: inp.mCO2, H2O: inp.mH2O, N2: inp.mN2, O2: inp.mO2, SO2: inp.mSO2, HCl: inp.mHCl };
+  const masIn = { CO2: inp.mCO2, H2O: inp.mH2O, N2: inp.mN2, O2: inp.mO2, SO2: inp.mSO2, HCl: sansHCl ? 0 : inp.mHCl };
   const volIn = volDe(masIn);
   const masTot = somme(masIn);
   const volTot = somme(volIn);
   const volSec = volTot - volIn.H2O;
-  if (volTot <= 0 || volSec <= 0 || masIn.HCl <= 0) return null;
+  if (volTot <= 0 || volSec <= 0) return null;
 
   const p = 760 - Math.abs(inp.pTotal / 13.595);
   const corr = (o2) => { const d = 21 - o2; return d > 0 ? 10 / d : 10; };
@@ -188,7 +191,7 @@ export function calculSaturator(inp) {
 
     // Purge, appoint, recirculation
     const debMasHClPurge = masIn.HCl - masEp.HCl;
-    const debMasTotalPurge = (100 * debMasHClPurge) / concHClRec;
+    const debMasTotalPurge = sansHCl ? 0 : (100 * debMasHClPurge) / concHClRec;
     const debMasEauAppoint = masTotEp - masTot + debMasTotalPurge;
     const debMasTotalRecirc = debMasLiqAr + masTot - masTotEp - debMasTotalPurge;
     const debMasHClRecirc = debMasTotalRecirc * (concHClRec / 100);
@@ -218,15 +221,15 @@ export function calculSaturator(inp) {
       pH, pHRec,
       debMasHClPurge, debMasTotalPurge, debMasEauAppoint, debMasTotalRecirc,
       tempSortie, entTotalSortie,
-      absorptionNulle: !ORI && debMasHClPurge <= 0, // concentration saisie trop forte : pas de captage net
+      absorptionNulle: !ORI && !sansHCl && debMasHClPurge <= 0, // concentration saisie trop forte : pas de captage net
       effHCl: masIn.HCl > 0 ? ((masIn.HCl - masEp.HCl) / masIn.HCl) * 100 : 0,
     };
   };
 
   if (!ORI) {
     // ─── Calcul corrigé : concentration de recirculation saisie, Ts par saturation + bilan global ───
-    const concHClRec = Number(inp.concHClRec);
-    if (!(concHClRec > 0)) return { erreurTs: true, erreurConc: true };
+    const concHClRec = sansHCl ? 0 : Number(inp.concHClRec);
+    if (!sansHCl && !(concHClRec > 0)) return { erreurTs: true, erreurConc: true };
     const molIncond = (1000 / VM) * (volTot - volIn.H2O - volIn.HCl);
     // eau (et HCl) évaporée pour que les fumées soient saturées à ts
     const evapDe = (ts) => {
@@ -257,7 +260,7 @@ export function calculSaturator(inp) {
     const res = etat(ts, psatH2O(ts), evapDe(ts), concHClRec, 0);
     if (!res) return { erreurTs: true };
     const pH = res.concHClAr > 0 ? -Math.log10(res.concHClAr * (10 / M.HCl)) : null;
-    return { ...res, pH, converge: true, modeOrigine: false };
+    return { ...res, pH, converge: true, modeOrigine: false, sansHCl };
   }
 
   // ─── ORIGINE : boucle n° 1 du VB (Ts) ───
@@ -519,7 +522,8 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
               SO2: r.masEp.SO2, HCl: r.masEp.HCl,
             },
           }
-        : {}),
+        // Pas de résultat : ne pas laisser à l'aval la saturation d'un calcul précédent
+        : { QD: null, QD_inputs: null, recup_Ts: null, RoEpuree: null, T_quench_out: null, FG_quench_out_kg_h: null }),
     };
     const json = JSON.stringify(payload);
     if (json === lastSync.current) return;
@@ -633,6 +637,12 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
           {warnings.map((w, i) => (
             <div key={i}>⚠️ {w}</div>
           ))}
+        </div>
+      )}
+
+      {r?.sansHCl && (
+        <div style={{ padding: 12, marginBottom: 12, borderRadius: 4, backgroundColor: '#e0f2fe', color: '#075985', border: '1px solid #7dd3fc' }}>
+          {t('QD_info_sans_hcl')}
         </div>
       )}
 

@@ -23,14 +23,15 @@ export const lireSaisie = (cle, texte) => (cle === CLE_T_SORTIE && texte === '' 
 // Version 2 (10/12/2026) : température de sortie vide par défaut. Avant, la valeur par défaut était
 // enregistrée dès l'ouverture : `ancienDefaut` (400 °C…) ou la température d'entrée du premier
 // passage (nombre non arrondi, ex. 572,0653), ou 0 si le champ avait été vidé → remises à vide ;
-// une valeur saisie est gardée.
+// une valeur saisie est gardée. `ancienDefaut` : valeur, ou fonction (T) => vrai si T est à vider.
 const VERSION = 2;
 export const lireParametres = (cle, defaut, ancienDefaut) => {
   try {
     const { _version, ...params } = JSON.parse(localStorage.getItem(cle) || 'null') || {};
     if (Object.keys(params).length === 0) return defaut;
     const T = params[CLE_T_SORTIE];
-    const automatique = !(T > 0) || T === ancienDefaut || Math.abs(T * 10 - Math.round(T * 10)) > 1e-9;
+    const estAncienDefaut = typeof ancienDefaut === 'function' ? ancienDefaut(T) : T === ancienDefaut;
+    const automatique = !(T > 0) || estAncienDefaut || Math.abs(T * 10 - Math.round(T * 10)) > 1e-9;
     if (!(_version >= VERSION) && automatique) params[CLE_T_SORTIE] = '';
     return params;
   } catch { return defaut; }

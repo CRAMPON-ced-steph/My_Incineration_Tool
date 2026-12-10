@@ -44,6 +44,7 @@ import { batchCalcMap } from './Z_RETRO/batchCalculators';
 import { BATCH_CALC_RESULT_EVENT } from './C_Components/useBatchCalcResult';
 import CustomNode from './C_Components/CustomNode';
 import { ajouterEntree, donneesAvecEntree, appliquerEnvoi, amontsACalculer } from './C_Components/entreeNoeud';
+import { liensValides, numeroterLiens } from './C_Components/liens';
 import CalculBilanCache from './C_Components/CalculBilanCache';
 import { EnvoiAutoContext } from './C_Components/envoiAuto';
 
@@ -329,6 +330,12 @@ function Flow({
     setMode((prevMode) => (prevMode === 'Retro bilan' ? 'Bilan' : 'Retro bilan'));
   }, []);
 
+  // Liens invisibles (sortie de cheminée, nœud supprimé…) retirés dès qu'il y en a, y compris dans
+  // un projet chargé : ils faussent l'ordre de calcul (voir C_Components/liens.js)
+  useEffect(() => {
+    if (liensValides(nodes, edges) !== edges) setEdges((liens) => liensValides(nodes, liens));
+  }, [nodes, edges, setEdges]);
+
   const onConnect = useCallback((params) => setEdges((els) => addEdge(params, els)), []);
 
   const onNodesDelete = useCallback(
@@ -409,7 +416,8 @@ function Flow({
       };
       setNodes((prevNodes) => [...prevNodes, newNode]);
 
-      if (headNode && !isFurnace) {
+      // Relié au dernier équipement ajouté, sauf si c'est une cheminée (pas de sortie) ou s'il a été supprimé
+      if (headNode && !isFurnace && headNode.data.label !== 'STACK' && nodes.some((n) => n.id === headNode.id)) {
         setEdges((prevEdges) => {
           let chainLength = 0;
           let currentId = headNode.id;
@@ -546,18 +554,25 @@ function Flow({
     if (batchCalcIndexRef.current >= 0) return; // déjà en cours
     batchCalcIndexRef.current = 0; // verrou immédiat (double clic)
 
-    const currentEdges = edges;
-    const ordre = getTopologicalOrder(nodes, edges).filter((n) => COMPOSANTS_BILAN[n.data.label]);
-    if (ordre.length === 0) { batchCalcIndexRef.current = -1; return; }
+    const currentEdges = numeroterLiens(liensValides(nodes, edges));
+    if (currentEdges !== edges) setEdges(currentEdges);
+    const calculables = nodes.filter((n) => COMPOSANTS_BILAN[n.data.label]);
+    const ordre = getTopologicalOrder(nodes, currentEdges).filter((n) => COMPOSANTS_BILAN[n.data.label]);
+    if (calculables.length === 0) { batchCalcIndexRef.current = -1; return; }
 
     setSelectedNode(null); // pas de calcul concurrent du même nœud (mêmes clés localStorage)
     setBatchDoneCount(0);
-    setBatchTotalCount(ordre.length);
+    setBatchTotalCount(calculables.length);
     setBatchFinishedMsg(false);
     setBatchEchecs(0);
 
     let currentNodes = nodes;
-    let echecs = 0;
+    // Nœuds d'une boucle tracée dans le schéma : pas d'ordre de calcul, comptés comme non calculés
+    let echecs = calculables.length - ordre.length;
+    if (echecs) {
+      console.warn('[Calc. All] Boucle dans le schéma, nœuds non calculés :',
+        calculables.filter((n) => !ordre.some((o) => o.id === n.id)).map((n) => `${n.data.label} (${n.id})`));
+    }
     for (let i = 0; i < ordre.length; i++) {
       batchCalcIndexRef.current = i;
       setBatchCalcIndex(i);
@@ -581,7 +596,7 @@ function Flow({
     setBatchEchecs(echecs);
     setBatchFinishedMsg(true);
     setTimeout(() => setBatchFinishedMsg(false), echecs ? 8000 : 3000);
-  }, [nodes, edges, mode, calculerNoeudBilan, getTopologicalOrder, setNodes]);
+  }, [nodes, edges, mode, calculerNoeudBilan, getTopologicalOrder, setNodes, setEdges]);
 
   // Ouverture d'un nœud (clic sur le schéma). En Bilan :
   // 1. le nœud déjà ouvert envoie d'abord ses résultats (comme « Retour au schéma ») ;
@@ -649,7 +664,9 @@ function Flow({
     if (batchCalcIndexRef.current >= 0) return; // already running
     batchCalcIndexRef.current = 0; // lock immediately to prevent double-click
 
-    const topoOrder = getTopologicalOrder(nodes, edges);
+    const currentEdges = numeroterLiens(liensValides(nodes, edges));
+    if (currentEdges !== edges) setEdges(currentEdges);
+    const topoOrder = getTopologicalOrder(nodes, currentEdges);
     const orderedNodes = [...topoOrder].reverse(); // Retro: STACK first, furnace last
     const filtered = orderedNodes.filter(n => batchCalcMap[n.data.label]);
     if (filtered.length === 0) { batchCalcIndexRef.current = -1; return; }
@@ -659,7 +676,6 @@ function Flow({
     setBatchFinishedMsg(false);
     setBatchEchecs(0);
 
-    const currentEdges = edges;
     // Local snapshot: propagate results immediately without waiting for React state commits
     let currentNodes = nodes;
 
@@ -736,7 +752,7 @@ function Flow({
     setBatchCalcIndex(-1);
     setBatchFinishedMsg(true);
     setTimeout(() => setBatchFinishedMsg(false), 3000);
-  }, [nodes, edges, mode, getTopologicalOrder, setNodes, propagateResultUpstream]);
+  }, [nodes, edges, mode, getTopologicalOrder, setNodes, setEdges, propagateResultUpstream]);
 
   // Données du nœud ouvert : son résultat + l'entrée reçue de son voisin amont (sinon, après un
   // premier « Retour au schéma », le nœud relirait sa propre sortie comme entrée). Mémoïsé :
