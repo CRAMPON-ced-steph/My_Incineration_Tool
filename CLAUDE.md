@@ -608,7 +608,7 @@ Doit être l'**inverse cohérent** de `option_T` :
 - **Tour de refroidissement** : le Design écrit l'eau pulvérisée (`Q_eau_kg_h` de l'onglet Gaz) dans le type d'eau choisi et la pompe (débit × pression de pulvérisation / rendement) ; plus de valeurs fictives.
 - **Écriture OPEX depuis un Design** (tour, électrofiltre, chaudière, quench) : `t` en `useCallback`, charge utile en `useMemo`, garde `lastSync` (JSON) avant `setInnerData` — sinon boucle de rendu. Écrire **toutes** les clés OPEX standard (0 pour celles non consommées) pour effacer d'anciennes valeurs, sans arrondi.
 
-- **Transport des résidus** : `A_Transverse_fonction/transport_residus.js` (`coutTransportResidus_h`, `rotationsCamion_an`) — coût = rotations (t/h ÷ charge utile 15/20/25 t) × distance × 2 (aller-retour) × prix €/km. Utilisé par les Design BHF, électrofiltre, chaudière, four rotatif, réacteur. Ne plus écrire « prix × distance » en €/h.
+- **Transport des résidus** : `A_Transverse_fonction/transport_residus.js` (`coutTransportResidus_h`, `rotationsCamion_an`) — coût = rotations (t/h ÷ charge utile 15/20/25 t) × distance × 2 (aller-retour) × prix €/km. Utilisé par les Design chaudière et four rotatif (BHF, électrofiltre et réacteur : tarif d'évacuation depuis le 10/12/2026). Ne plus écrire « prix × distance » en €/h.
 - **CO2 de l'air comprimé** : pas de ligne CO2 « air comprimé » dans l'onglet OPEX ; le CO2 vient de la ligne d'électricité du compresseur écrite par le Design (clé `row3` du tableau CO2 laissée libre).
 
 - **Prix des réactifs en €/t** (`reagentsTypes[*].cost`) : tout le code fait kg/h ÷ 1000 × prix. `migrerPrixReactifs()` (appelée par `writeDefaultsToStorage` au démarrage) convertit une seule fois les anciennes valeurs en €/kg (< 10 → × 1000), drapeau `opex_reagentsCostUnit = 'EUR_t'`.
@@ -678,7 +678,15 @@ Doit être l'**inverse cohérent** de `option_T` :
 ### GF — ventilateurs d'air et mâchefers dans l'OPEX (2026-12-10)
 
 - **Ventilateurs** : `Y_BILAN/GF/ventilateurs_GF.js` (calculs purs), carte « Ventilateurs d'air de combustion » de l'onglet Voûte, localStorage `ventilateurs_GF_<nodeId>`. Primaire = air de combustion (déchets + brûleur) + balayage ; secondaire = air secondaire + tertiaire. Puissance = débit aspiré (air humide à la température d'aspiration, 20 °C) × pression × 9,81 / rendement (70 %). Pressions par défaut 600 et 1 000 mmCE (ordre de grandeur d'un fabricant, à valider). Résultat dans `innerData.ventilateurs_GF` (rapport) → `consoElec1` / `consoElec2` sans arrondi. Cas par défaut : 12 704 m³/h aspirés, 29,7 kW.
-- **Mâchefers** : `Conso_machefers_kg` = `Residus.WetBottomAsh_kg_h` (onglet Polluant). `configOpex('GF').machefers` : coût `row10` = débit × tarif « Incineration ash / clinker / residues » (150 €/t par défaut), CO2 `row7` = transport aller-retour ; même règle que la purge du lit du FB. Cas par défaut : 723,5 kg/h, 108,5 €/h. Les cendres volantes sont comptées par l'équipement qui les capte (voir `a_faire.md` : encore incomplet).
+- **Mâchefers** : `Conso_machefers_kg` = `Residus.WetBottomAsh_kg_h` (onglet Polluant). `configOpex('GF').machefers` : coût `row10` = débit × tarif « Incineration ash / clinker / residues » (150 €/t par défaut), CO2 `row7` = transport aller-retour ; même règle que la purge du lit du FB. Cas par défaut : 723,5 kg/h, 108,5 €/h. Les cendres volantes sont comptées par l'équipement qui les capte (section suivante).
+
+### Cendres captées et évacuation des résidus — BHF, électrofiltre, réacteur (2026-12-10)
+
+- `A_Transverse_fonction/evacuation_residus.js` : `bilanCendres` (captées = `DustFlyAsh` amont × rendement ; secs = captées + résidus de réactifs ; humides = secs / siccité), `evacuationResidus`, `sousProduitOpex` (ligne du panneau OPEX), `lireRendementCapture` / `ecrireRendementCapture`. Affichage commun : `C_Components/EvacuationCendres.jsx` + `EvacuationCendres_traduction.js` (10 langues).
+- **Poussières** : `DustFlyAsh` de sortie = entrée − captées (avant : sortie = entrée, rendement sans effet). Rendement saisi dans l'onglet Design (99,9 % par défaut), gardé dans localStorage `Rendement_capture_<BHF|ELECTROFILTER>_<nodeId>` et lu par l'onglet Polluants. Le réacteur ne capte pas de poussières : seulement ses résidus de réactifs.
+- **Coût** (décision de Cédric) : `conso_fly_ash_kg_h` (résidus humides, sans arrondi) × tarif « Fly ashes disposal » du panneau OPEX (transport + traitement, 100 €/t par défaut), `configOpex(…).cendresVolantes` → coût `row11`, CO2 `row8` (transport aller-retour). Le camion et la distance viennent de la même ligne du panneau OPEX ; les champs « Type de camion » et « Distance » de ces onglets Design ont été retirés, `cout_transport_fly_ash` = 0 (pas de double compte).
+- `Inertmass || 1` et le champ « Fly ashes content » ne servent plus dans ces trois onglets Polluants.
+- Contrôle (valeurs par défaut) : FB 563,2 kg/h de poussières → 574,1 kg/h évacués, 57,4 €/h ; GF 26,5 → 27,0 kg/h, 2,7 €/h.
 
 ### Points ouverts
 

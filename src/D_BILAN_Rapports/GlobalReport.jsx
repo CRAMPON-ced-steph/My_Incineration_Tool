@@ -113,7 +113,7 @@ const OpexSummarySection = ({ nodes, tr, currentLanguage, titre, detail, couleur
 
   // Somme, nœud par nœud, des tableaux de coût de l'onglet OPEX (mêmes valeurs
   // que la section OPEX de chaque rapport d'équipement).
-  const somme = { elec: 0, gaz: 0, air: 0, eau: 0, reactifs: 0, transport: 0, sable: 0, purge: 0, machefers: 0, autres: 0 };
+  const somme = { elec: 0, gaz: 0, air: 0, eau: 0, reactifs: 0, transport: 0, sable: 0, purge: 0, machefers: 0, volantes: 0, autres: 0 };
   const recettes = new Map(); // libellé → €/h (énergie vendue par les chaudières)
   nodes.forEach((n) => {
     const type = typeOpexDuLabel(n.data?.label);
@@ -130,6 +130,8 @@ const OpexSummarySection = ({ nodes, tr, currentLanguage, titre, detail, couleur
     somme.purge += valeurLigne(opex, 'cout', 'row8');
     // Four à grille seulement : évacuation des mâchefers (row10)
     somme.machefers += valeurLigne(opex, 'cout', 'row10');
+    // Filtre à manches, électrofiltre, réacteur : cendres volantes et résidus (row11)
+    somme.volantes += valeurLigne(opex, 'cout', 'row11');
     somme.autres += totalLignesManuelles(opex, 'cout');
     (opex.tables.recettes || []).forEach((r) => {
       const v = lireNombre(r.value);
@@ -152,6 +154,7 @@ const OpexSummarySection = ({ nodes, tr, currentLanguage, titre, detail, couleur
     ...(somme.sable !== 0 ? [{ label: tOpex('sandMakeup'), hourly: somme.sable }] : []),
     ...(somme.purge !== 0 ? [{ label: tOpex('bedPurgeDisposal'), hourly: somme.purge }] : []),
     ...(somme.machefers !== 0 ? [{ label: tOpex('bottomAshDisposal'), hourly: somme.machefers }] : []),
+    ...(somme.volantes !== 0 ? [{ label: tOpex('flyAshDisposal'), hourly: somme.volantes }] : []),
     ...(somme.autres !== 0 ? [{ label: tr('otherCostsAdded'), hourly: somme.autres }] : []),
   ];
 

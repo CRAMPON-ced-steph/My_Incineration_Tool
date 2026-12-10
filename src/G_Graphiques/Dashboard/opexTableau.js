@@ -18,6 +18,7 @@
 
 import { getOpexData, co2TransportReactif_kg_t } from '../../A_Transverse_fonction/opexDataService';
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
+import { sousProduitOpex } from '../../A_Transverse_fonction/evacuation_residus';
 
 export const TABLES_OPEX = ['elec', 'eau', 'reactifs', 'energie', 'co2', 'cout'];
 const TABLES_CONSO = ['elec', 'eau', 'reactifs', 'energie'];
@@ -32,6 +33,10 @@ const CONFIG_PAR_TYPE = {
   FB: { numElecRows: 6, appointSable: true },
   // Four à grille : évacuation des mâchefers au même tarif (tableaux coût et CO2)
   GF: { numElecRows: 6, machefers: true },
+  // Cendres volantes captées et résidus de réactifs, au tarif « Fly ashes disposal »
+  BHF: { cendresVolantes: true },
+  ELECTROFILTER: { cendresVolantes: true },
+  REACTOR: { cendresVolantes: true },
   // Chaudière : tableaux de valorisation (électricité et vapeur vendues)
   WHB: { valorisation: true },
 };
@@ -139,7 +144,8 @@ const lirePrix = () => {
     vapeur: o.steamPrices || {},                          // devise/t
     sable: lireNombre(o.sandMakeupPrice),                 // devise/kg (onglet Sous-produits)
     // Sous-produit « Incineration ash / clinker / residues » : prix en devise/t (onglet Sous-produits)
-    cendres: (o.byproducts || []).find((b) => /incineration ash/i.test(b?.name || '')) || (o.byproducts || [])[0] || {},
+    cendres: sousProduitOpex('machefers', o.byproducts),
+    cendresVolantes: sousProduitOpex('volantes', o.byproducts), // « Fly ashes disposal »
   };
 };
 
@@ -264,6 +270,13 @@ const lignesCoutCo2 = (d, details, prix, t, config = {}) => {
     const machefers_t_h = machefers_kg_h / 1000;
     cout.push({ key: 'row10', label: `${t('bottomAshDisposal')} (${fmt(machefers_kg_h, 0)} kg/h)`, value: machefers_t_h * lireNombre(prix.cendres.cost) });
     co2.push({ key: 'row7', label: t('bottomAshDisposal'), value: machefers_t_h * co2TransportReactif_kg_t(prix.cendres) });
+  }
+  // Filtre à manches, électrofiltre, réacteur : résidus captés (onglet Polluants → Design), même règle.
+  if (config.cendresVolantes) {
+    const residus_kg_h = lireNombre(d.conso_fly_ash_kg_h);
+    const residus_t_h = residus_kg_h / 1000;
+    cout.push({ key: 'row11', label: `${t('flyAshDisposal')} (${fmt(residus_kg_h, 1)} kg/h)`, value: residus_t_h * lireNombre(prix.cendresVolantes.cost) });
+    co2.push({ key: 'row8', label: t('flyAshDisposal'), value: residus_t_h * co2TransportReactif_kg_t(prix.cendresVolantes) });
   }
   return { cout, co2, air };
 };

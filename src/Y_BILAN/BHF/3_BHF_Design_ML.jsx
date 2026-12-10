@@ -7,7 +7,8 @@ import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './BHF_traduction';
 
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
-import { coutTransportResidus_h, rotationsCamion_an } from '../../A_Transverse_fonction/transport_residus';
+import EvacuationCendres, { lignesEvacuation } from '../../C_Components/EvacuationCendres';
+import { lireRendementCapture, ecrireRendementCapture } from '../../A_Transverse_fonction/evacuation_residus';
 
 // ─── Composants UI au niveau module (références stables → pas de perte de focus) ───
 const Section = ({ title, results, children, t }) => (
@@ -74,7 +75,7 @@ const CONSO_REACTIFS_VIDE = {
   CaCO3: 0, CaO: 0, CaOH2wet: 0, CaOH2dry: 0, NaOH: 0, NaOHCO3: 0,
   Ammonia: 0, NaBrCaBr2: 0, CAP: 0, cout: 0, CO2_transport: 0,
 };
-const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
+const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr', nodeId }) => {
   const getInitialValue = (paramName, defaultValue) => {
     return innerData?.[paramName] !== undefined ? innerData[paramName] : defaultValue;
   };
@@ -86,12 +87,6 @@ const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
 
   const opexData = getOpexData() || {};
   const {
-    truck15TCO2 = 0.5,
-    truck15TPrice = 2,
-    truck20TCO2 = 0.6,
-    truck20TPrice = 2.5,
-    truck25TCO2 = 0.7,
-    truck25TPrice = 3,
     powerRatio = 0.1,
   } = opexData;
 
@@ -112,11 +107,13 @@ const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
 
   // Dimensionnement FAM
   const [DimensionnementFAM, setDimensionnementFAM] = useState({
-    'Rendement de capture [%]': getInitialValue('Rendement_capture', 99.9),
+    'Rendement de capture [%]': lireRendementCapture('BHF', nodeId),
     'Vitesse de filtration [m/h]': getInitialValue('Vitesse_filtration', 60),
   });
 
   const Rdt_capture = DimensionnementFAM['Rendement de capture [%]'];
+  // Lu par l'onglet Polluants (poussières captées et restantes) ; gardé par nœud
+  useEffect(() => { ecrireRendementCapture('BHF', nodeId, Rdt_capture); }, [Rdt_capture, nodeId]);
   const Vitesse_filtration_m_h = DimensionnementFAM['Vitesse de filtration [m/h]'];
   const surfaceManches = Math.abs(Qv_humide_m3_h / Vitesse_filtration_m_h);
 
@@ -140,37 +137,15 @@ const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
   const conso_air_co_Nm3_h = air_comprime_par_cycle * nombre_cycle_nb;
   const Conso_elec_air_co_kW = conso_air_co_Nm3_h * powerRatio;
 
-  // Évacuation résidus
-  const [evacuation_BHF_ash, setEvacuation_BHF_ash] = useState({
-    'Type de camion': getInitialValue('Type_camion', '15t'),
-    'Distance [km]': getInitialValue('Distance_transport', 50),
-  });
-
-  const residus_a_evacuer = innerData?.Residus || { DryBottomAsh_kg_h: 0, WetBottomAsh_kg_h: 0 };
-  const type_camion = evacuation_BHF_ash['Type de camion'];
-  const distance_km = evacuation_BHF_ash['Distance [km]'];
-  const cendres_kg_h = residus_a_evacuer.WetBottomAsh_kg_h;
-
-  let CO2_transport_kg_km, cout_transport_euro_km;
-  switch(type_camion) {
-    case '15t': CO2_transport_kg_km = truck15TCO2; cout_transport_euro_km = truck15TPrice; break;
-    case '20t': CO2_transport_kg_km = truck20TCO2; cout_transport_euro_km = truck20TPrice; break;
-    case '25t': CO2_transport_kg_km = truck25TCO2; cout_transport_euro_km = truck25TPrice; break;
-    default: CO2_transport_kg_km = truck15TCO2; cout_transport_euro_km = truck15TPrice;
-  }
-
-  let CO2_transport_total = CO2_transport_kg_km * distance_km * (cendres_kg_h / 1000);
-  // Coût : rotations de camion (débit / charge utile) × aller-retour × distance × prix €/km
-  let cout_transport_total = coutTransportResidus_h(cendres_kg_h, distance_km, cout_transport_euro_km, type_camion);
+  // Résidus évacués (onglet Polluants) : poussières captées + résidus de réactifs, humides.
+  // Coût et CO2 : onglet OPEX, au tarif « Fly ashes disposal » du panneau OPEX.
+  const cendres_kg_h = innerData?.Residus?.WetBottomAsh_kg_h || 0;
 
   const elementsGeneric = [
     { text: t('Surface des manches [m²]'), value: fmt(surfaceManches, 2) },
     { text: t('Consommation air comprimé [Nm3/h]'), value: fmt(conso_air_co_Nm3_h, 2) },
     { text: t('Pression air comprimé [Bar]'), value: fmt(pression_air_comprime_bar, 1) },
-    { text: t('Residus du BHF [kg/h]'), value: fmt(cendres_kg_h, 2) },
-    { text: t('CO2 transport [kg/h]'), value: fmt(CO2_transport_total, 2) },
-    { text: t('Coût transport [€/h]'), value: fmt(cout_transport_total, 2) },
-    { text: t('Rotations de camion [nb/an]'), value: fmt(rotationsCamion_an(cendres_kg_h, type_camion), 1) },
+    ...lignesEvacuation(cendres_kg_h, currentLanguage, true),
   ];
 
   const handleParametresChange = (name, value) => {
@@ -192,8 +167,6 @@ const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
       setParametres_conso_Elec(prev => ({ ...prev, [name]: numericValue }));
     } else if (name in conso_air_comprime) {
       setConso_air_comprime(prev => ({ ...prev, [name]: value }));
-    } else if (name in evacuation_BHF_ash) {
-      setEvacuation_BHF_ash(prev => ({ ...prev, [name]: typeof value === 'string' ? value : numericValue }));
     }
   };
 
@@ -228,9 +201,11 @@ const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
         Conso_Ammonia_kg: toSignificantFigures(consommation_reactifs.Ammonia),
         Conso_NaBrCaBr2_kg: toSignificantFigures(consommation_reactifs.NaBrCaBr2),
         Conso_CAP_kg: toSignificantFigures(consommation_reactifs.CAP),
-        conso_fly_ash_kg_h: toSignificantFigures(cendres_kg_h),
-        CO2_transport_fly_ash: toSignificantFigures(CO2_transport_total),
-        cout_transport_fly_ash: toSignificantFigures(cout_transport_total),
+        Rendement_capture_pct: Rdt_capture,
+        conso_fly_ash_kg_h: cendres_kg_h,
+        // Transport compris dans le tarif d'évacuation (ligne « cendres volantes et résidus » de l'OPEX)
+        CO2_transport_fly_ash: 0,
+        cout_transport_fly_ash: 0,
       };
       const json = JSON.stringify(payload);
       if (json === lastSync.current) return;
@@ -238,7 +213,7 @@ const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
       setInnerData(prevData => ({ ...prevData, ...payload }));
     }
   }, [Conso_elec_vis_transport_kW, Conso_elec_air_co_kW, conso_air_co_Nm3_h,
-      pression_air_comprime_bar, cout_transport_total, CO2_transport_total,
+      pression_air_comprime_bar, Rdt_capture,
       cendres_kg_h, P_out_mmCE, consommation_reactifs, setInnerData]);
 
   return (
@@ -296,19 +271,8 @@ const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
       </Section>
 
       {/* Évacuation résidus */}
-      <Section title={t('Évacuation des residus BHF')} results={[
-        { text: t('Residus du BHF [kg/h]'), value: fmt(cendres_kg_h, 2) },
-        { text: t('Type de camion'), value: type_camion },
-        { text: t('Distance [km]'), value: fmt(distance_km, 0) },
-        { text: t('CO2 transport [kg/h]'), value: fmt(CO2_transport_total, 2) },
-        { text: t('Coût transport [€/h]'), value: fmt(cout_transport_total, 2) },
-    { text: t('Rotations de camion [nb/an]'), value: fmt(rotationsCamion_an(cendres_kg_h, type_camion), 1) },
-      ]} t={t}>
-        <ParameterInput translationKey="Type de camion" value={type_camion}
-          onChange={(v) => handleParametresChange('Type de camion', v)}
-          options={['15t', '20t', '25t']} t={t} />
-        <ParameterInput translationKey="Distance [km]" value={distance_km}
-          onChange={(v) => handleParametresChange('Distance [km]', v)} t={t} />
+      <Section title={t('Évacuation des residus BHF')} t={t}>
+        <EvacuationCendres debit_kg_h={cendres_kg_h} currentLanguage={currentLanguage} />
       </Section>
 
       {/* Résumé */}
@@ -322,7 +286,6 @@ const BHFDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
           <p><strong>{t('Consommation air comprimé [Nm3/h]')}:</strong> {fmt(conso_air_co_Nm3_h, 2)} Nm³/h</p>
           <p><strong>{t('Conso élec air comprimé [kW]')}:</strong> {fmt(Conso_elec_air_co_kW, 2)} kW</p>
           <p><strong>{t('Residus du BHF [kg/h]')}:</strong> {fmt(cendres_kg_h, 2)} kg/h</p>
-          <p><strong>{t('Type de camion')}:</strong> {type_camion}</p>
         </div>
         <h4>{t('Paramètres calculés détaillés')}</h4>
         <TableGeneric elements={elementsGeneric} />
