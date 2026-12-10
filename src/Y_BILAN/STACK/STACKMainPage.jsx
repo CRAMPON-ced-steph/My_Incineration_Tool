@@ -117,7 +117,7 @@ const STACKMainPage = ({
   useEnvoiAuto(sendAllData);
 
   return (
-    <div className="cadre_pour_onglet_principal">
+    <div className="cadre_pour_onglet_principal" style={{ maxWidth: 'min(calc(100vw - 200px), 1560px)', boxSizing: 'border-box' }}>
       {/* Header Section */}
       <div
         style={{
