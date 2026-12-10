@@ -43,7 +43,7 @@ import GlobalRetroReport from './D_BILAN_Rapports/GlobalRetroReport';
 import { batchCalcMap } from './Z_RETRO/batchCalculators';
 import { BATCH_CALC_RESULT_EVENT } from './C_Components/useBatchCalcResult';
 import CustomNode from './C_Components/CustomNode';
-import { ajouterEntree, donneesAvecEntree, appliquerEnvoi } from './C_Components/entreeNoeud';
+import { ajouterEntree, donneesAvecEntree, appliquerEnvoi, amontsACalculer } from './C_Components/entreeNoeud';
 import CalculBilanCache from './C_Components/CalculBilanCache';
 import { EnvoiAutoContext } from './C_Components/envoiAuto';
 
@@ -325,19 +325,6 @@ function Flow({
     signalerRendu: () => {},
   }), []);
 
-  // Mode Bilan : ouvrir un autre nœud envoie d'abord les résultats du nœud ouvert (comme
-  // « Retour au schéma »), sinon l'aval garderait l'ancienne sortie.
-  const onNodeClick = useCallback((event, node) => {
-    if (mode === 'Bilan' && selectedNode && selectedNode.id !== node.id) {
-      try {
-        envoiNoeudOuvertRef.current?.();
-      } catch (e) {
-        console.error("Erreur à l'envoi du nœud", selectedNode.id, e);
-      }
-    }
-    setSelectedNode(node);
-  }, [mode, selectedNode]);
-
   const toggleMode = useCallback(() => {
     setMode((prevMode) => (prevMode === 'Retro bilan' ? 'Bilan' : 'Retro bilan'));
   }, []);
@@ -479,6 +466,8 @@ function Flow({
   // (l'utilisateur se retrouve « bloqué » après un calcul).
   const edgesRef = useRef(edges);
   edgesRef.current = edges;
+  const nodesRef = useRef(nodes); // derniers nœuds, pour l'ouverture d'un nœud (onNodeClick)
+  nodesRef.current = nodes;
 
   // Envoi des résultats du nœud ouvert (« Retour au schéma ») : voir appliquerEnvoi
   // (entreeNoeud.js), partagé avec le Calc. All du mode Bilan.
@@ -523,6 +512,31 @@ function Flow({
     });
   }, []);
 
+  // Calcul d'un nœud en arrière-plan (mode Bilan) : renvoie la liste des nœuds après son envoi,
+  // ou null en cas d'échec (voir CalculBilanCache).
+  const calculerNoeudBilan = useCallback(async (noeud, listeNoeuds, listeLiens) => {
+    let capture = null;
+    const options = { nodes: listeNoeuds, gainesActives: gainesActivesRef.current };
+    const data = await new Promise((resoudre) => {
+      setTacheBilan({
+        id: noeud.id,
+        label: noeud.data.label,
+        Component: COMPOSANTS_BILAN[noeud.data.label],
+        nodeData: donneesAvecEntree(noeud.data, noeud.id, listeLiens, 'Bilan', options),
+        allNodes: listeNoeuds,
+        edges: listeLiens,
+        currentLanguage,
+        onSendData: (d) => { capture = d; },
+        capture: () => capture,
+        resoudre,
+      });
+    });
+    setTacheBilan(null);
+    return data
+      ? appliquerEnvoi(listeNoeuds, listeLiens, 'Bilan', noeud.id, data, { gainesActives: options.gainesActives })
+      : null;
+  }, [currentLanguage]);
+
   // Calc. All du mode Bilan : chaque nœud, du four vers la cheminée (ordre topologique), est
   // calculé sans être ouvert. Sa MainPage est montée hors écran (CalculBilanCache) avec l'entrée
   // reçue de l'amont ; quand ses onglets sont calculés, son envoi (« Retour au schéma ») est
@@ -550,26 +564,9 @@ function Flow({
       const noeud = currentNodes.find((n) => n.id === ordre[i].id);
       if (!noeud) continue;
 
-      let capture = null;
-      const data = await new Promise((resoudre) => {
-        setTacheBilan({
-          id: noeud.id,
-          label: noeud.data.label,
-          Component: COMPOSANTS_BILAN[noeud.data.label],
-          nodeData: donneesAvecEntree(noeud.data, noeud.id, currentEdges, 'Bilan'),
-          allNodes: currentNodes,
-          edges: currentEdges,
-          currentLanguage,
-          onSendData: (d) => { capture = d; },
-          capture: () => capture,
-          resoudre,
-        });
-      });
-      setTacheBilan(null);
-
-      if (data) {
-        currentNodes = appliquerEnvoi(currentNodes, currentEdges, 'Bilan', noeud.id, data,
-          { gainesActives: gainesActivesRef.current });
+      const suivants = await calculerNoeudBilan(noeud, currentNodes, currentEdges);
+      if (suivants) {
+        currentNodes = suivants;
         setNodes(currentNodes);
       } else {
         echecs += 1;
@@ -584,7 +581,67 @@ function Flow({
     setBatchEchecs(echecs);
     setBatchFinishedMsg(true);
     setTimeout(() => setBatchFinishedMsg(false), echecs ? 8000 : 3000);
-  }, [nodes, edges, mode, currentLanguage, getTopologicalOrder, setNodes]);
+  }, [nodes, edges, mode, calculerNoeudBilan, getTopologicalOrder, setNodes]);
+
+  // Ouverture d'un nœud (clic sur le schéma). En Bilan :
+  // 1. le nœud déjà ouvert envoie d'abord ses résultats (comme « Retour au schéma ») ;
+  // 2. les équipements amont jamais calculés, ou dont l'entrée a changé depuis leur dernier
+  //    calcul, sont calculés en arrière-plan (comme Calc. All) : le nœud s'ouvre toujours avec la
+  //    sortie à jour de son amont, sans avoir à ouvrir le four d'abord.
+  // Un clic pendant ce calcul remplace la demande en cours ; pendant un Calc. All, ouverture directe.
+  const demandeOuvertureRef = useRef(null);
+  const onNodeClick = useCallback(async (event, node) => {
+    if (mode !== 'Bilan' || selectedNode?.id === node.id) { setSelectedNode(node); return; }
+    if (demandeOuvertureRef.current) { demandeOuvertureRef.current = node; return; }
+    if (selectedNode) {
+      try {
+        envoiNoeudOuvertRef.current?.();
+      } catch (e) {
+        console.error("Erreur à l'envoi du nœud", selectedNode.id, e);
+      }
+    }
+    if (batchCalcIndexRef.current >= 0) { setSelectedNode(node); return; }
+
+    demandeOuvertureRef.current = node;
+    let verrou = false;
+    try {
+      await new Promise((r) => setTimeout(r, 0)); // envoi ci-dessus appliqué (nodesRef à jour)
+      const liens = edgesRef.current;
+      const faits = new Set(); // un amont est calculé une fois au plus par ouverture
+      let courants = nodesRef.current;
+      for (;;) {
+        const restants = amontsACalculer(demandeOuvertureRef.current.id, getTopologicalOrder(courants, liens),
+          courants, liens, { gainesActives: gainesActivesRef.current })
+          .filter((n) => COMPOSANTS_BILAN[n.data.label] && !faits.has(n.id));
+        if (restants.length === 0) break;
+        if (!verrou) {
+          verrou = true;
+          setSelectedNode(null); // pas de calcul concurrent du même nœud (mêmes clés localStorage)
+        }
+        batchCalcIndexRef.current = faits.size;
+        setBatchCalcIndex(faits.size);
+        setBatchDoneCount(faits.size);
+        setBatchTotalCount(faits.size + restants.length);
+        faits.add(restants[0].id);
+        const suivants = await calculerNoeudBilan(restants[0], courants, liens);
+        if (suivants) {
+          courants = suivants;
+          const donnees = new Map(suivants.map((n) => [n.id, n.data]));
+          setNodes((prec) => prec.map((n) => (donnees.has(n.id) ? { ...n, data: donnees.get(n.id) } : n)));
+        }
+        await new Promise((r) => setTimeout(r, 20)); // démontage du nœud calculé avant le suivant
+      }
+    } finally {
+      if (verrou) {
+        batchCalcIndexRef.current = -1;
+        setBatchCalcIndex(-1);
+      }
+      const demande = demandeOuvertureRef.current;
+      demandeOuvertureRef.current = null;
+      // Nœud supprimé pendant le calcul : rien à ouvrir
+      setSelectedNode(nodesRef.current.some((n) => n.id === demande.id) ? demande : null);
+    }
+  }, [mode, selectedNode, calculerNoeudBilan, getTopologicalOrder, setNodes]);
 
   // Batch calculation: direct async loop — calls calculation functions directly (no hidden components)
   const handleCalculateAll = useCallback(async () => {

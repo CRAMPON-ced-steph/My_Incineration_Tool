@@ -14,6 +14,7 @@ import '../../index.css';
 
 import '../../index.css';
 import { useEnvoiAuto } from '../../C_Components/envoiAuto';
+import { sortieFumees } from '../../C_Components/sortieFumees';
 
 const REACTORMainPage = ({ nodeData, title, onSendData, onClose, onGoBack,  currentLanguage = 'fr', nodeId }) => {
 
@@ -46,7 +47,7 @@ const REACTORMainPage = ({ nodeData, title, onSendData, onClose, onGoBack,  curr
     },
     {
       affichage: true, name: 'Rapport',
-      content: <REACTOR_Report innerData={innerData} currentLanguage={currentLanguage} nodeId={nodeId} />
+      content: <REACTOR_Report innerData={{ ...innerData, ...sortieFumees(innerData) }} currentLanguage={currentLanguage} nodeId={nodeId} />
     },
   ], [currentLanguage, innerData, t]);
 
@@ -55,9 +56,9 @@ const REACTORMainPage = ({ nodeData, title, onSendData, onClose, onGoBack,  curr
     onSendData({
       result: {
         ...innerData,
-        FG_OUT_kg_h : innerData['FG_OUT_kg_h'],
+        // T, débits et composition des fumées en sortie (l'amont est dans innerData.T_OUT / FG_OUT_kg_h)
+        ...sortieFumees(innerData),
         PollutantInput : innerData['PInput'] || innerData['PollutantInput'] || {},
-        T_OUT : innerData['T_OUT'],
         PollutantOutput : innerData['Poutput'] || innerData['PollutantOutput'] || {},
         ResidusOutput : innerData['Residus'] || innerData['ResidusOutput'] || {},
         MasseDechet : innerData['masse'],

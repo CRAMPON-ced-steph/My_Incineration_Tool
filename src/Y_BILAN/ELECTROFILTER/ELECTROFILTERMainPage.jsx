@@ -14,6 +14,7 @@ import '../../index.css';
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './ELECTROFILTER_traduction';
 import { useEnvoiAuto } from '../../C_Components/envoiAuto';
+import { sortieFumees } from '../../C_Components/sortieFumees';
 
 const ELECTROFILTERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack , currentLanguage = 'fr', nodeId }) => {
 
@@ -29,7 +30,7 @@ const ELECTROFILTERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack 
   {name: t('Pollutant Emissions'), content: <ELECTROFILTERFlueGasPollutantEmission  innerData={innerData}setInnerData={setInnerData}currentLanguage={currentLanguage} nodeId={nodeId}/>,},
   {name: t('Design'), content: < ELECTROFILTERDesign innerData={innerData}setInnerData={setInnerData}currentLanguage={currentLanguage} nodeId={nodeId}/> },
   {affichage: true, name: t('Opex'), content: < ELECTROFILTEROpex innerData={innerData}setInnerData={setInnerData} currentLanguage={currentLanguage} nodeId={nodeId}/> },
-  {affichage: true, name: t('Rapport'), content: <ELECTROFILTER_Report innerData={innerData} currentLanguage={currentLanguage} nodeId={nodeId} />},
+  {affichage: true, name: t('Rapport'), content: <ELECTROFILTER_Report innerData={{ ...innerData, ...sortieFumees(innerData) }} currentLanguage={currentLanguage} nodeId={nodeId} />},
   ];
 
   const [activeTabIndex, setActiveTabIndex] = useState(0);
@@ -39,9 +40,9 @@ const ELECTROFILTERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack 
     onSendData({
       result: {
         ...innerData,
-        FG_OUT_kg_h : innerData['FG_OUT_kg_h'],
+        // T, débits et composition des fumées en sortie (l'amont est dans innerData.T_OUT / FG_OUT_kg_h)
+        ...sortieFumees(innerData),
         PollutantInput : innerData['PInput'],
-        T_OUT : innerData['T_OUT'],
         PollutantOutput :   innerData['Poutput'],
         ResidusOutput : innerData['Residus'],
         MasseDechet : innerData['masse'],

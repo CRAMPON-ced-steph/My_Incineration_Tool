@@ -9,6 +9,7 @@ import '../../index.css';
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './CYCLONE_traduction';
 import { useEnvoiAuto } from '../../C_Components/envoiAuto';
+import { sortieFumees } from '../../C_Components/sortieFumees';
 
 const CYCLONEMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLanguage = 'fr', nodeId }) => {
   const languageCode = getLanguageCode(currentLanguage);
@@ -44,7 +45,7 @@ const CYCLONEMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, curre
     },
     {
       affichage: true, name: t('Rapport'),
-      content: <CYCLONE_Report innerData={innerData} currentLanguage={currentLanguage} nodeId={nodeId} />
+      content: <CYCLONE_Report innerData={{ ...innerData, ...sortieFumees(innerData) }} currentLanguage={currentLanguage} nodeId={nodeId} />
     },
   ];
 
@@ -53,6 +54,8 @@ const CYCLONEMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, curre
     onSendData({
       result: {
         ...innerData,
+        // T, débits et composition des fumées en sortie (l'amont est dans innerData.T_OUT / FG_OUT_kg_h)
+        ...sortieFumees(innerData),
         PollutantInput: innerData['PInput'] || innerData['PollutantInput'] || {},
         PollutantOutput: innerData['Poutput'] || innerData['PollutantOutput'] || {},
         ResidusOutput: innerData['Residus'] || innerData['ResidusOutput'] || {},

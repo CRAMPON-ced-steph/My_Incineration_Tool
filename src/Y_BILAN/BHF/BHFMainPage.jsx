@@ -9,6 +9,7 @@ import '../../index.css';
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './BHF_traduction';
 import { useEnvoiAuto } from '../../C_Components/envoiAuto';
+import { sortieFumees } from '../../C_Components/sortieFumees';
 
 const BHFMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLanguage = 'fr', nodeId }) => {
   const languageCode = getLanguageCode(currentLanguage);
@@ -37,7 +38,7 @@ const BHFMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLa
     },
     {
       affichage: true, name: 'Rapport',
-      content: <BHF_Report innerData={innerData} currentLanguage={currentLanguage} nodeId={nodeId} />
+      content: <BHF_Report innerData={{ ...innerData, ...sortieFumees(innerData) }} currentLanguage={currentLanguage} nodeId={nodeId} />
     },
   ];
 
@@ -48,6 +49,8 @@ const BHFMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLa
     onSendData({
       result: {
         ...innerData,
+        // T, débits et composition des fumées en sortie (l'amont est dans innerData.T_OUT / FG_OUT_kg_h)
+        ...sortieFumees(innerData),
         PollutantInput: innerData['PInput'] || innerData['PollutantInput'] || {},
         PollutantOutput: innerData['Poutput'] || innerData['PollutantOutput'] || {},
         ResidusOutput: innerData['Residus'] || innerData['ResidusOutput'] || {},

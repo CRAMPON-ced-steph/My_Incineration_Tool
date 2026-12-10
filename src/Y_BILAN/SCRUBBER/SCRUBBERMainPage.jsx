@@ -10,6 +10,7 @@ import { translations } from './SCRUBBER_traduction';
 import { tlTranslations } from './TourLavage_traduction';
 import '../../index.css';
 import { useEnvoiAuto } from '../../C_Components/envoiAuto';
+import { fumeesSortantes } from '../../C_Components/sortieFumees';
 
 const SCRUBBERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLanguage = 'fr', nodeId }) => {
   const languageCode = getLanguageCode(currentLanguage);
@@ -46,7 +47,7 @@ const SCRUBBERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, curr
     },
     {
       affichage: true, name: t('rapport'),
-      content: <SCRUBBER_Report innerData={innerData} currentLanguage={currentLanguage} nodeId={nodeId} />
+      content: <SCRUBBER_Report innerData={{ ...innerData, ...fumeesSortantes(innerData?.T_scrubber_out, innerData?.FG_scrubber_out_kg_h) }} currentLanguage={currentLanguage} nodeId={nodeId} />
     },
   ];
 
@@ -55,9 +56,9 @@ const SCRUBBERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, curr
     onSendData({
       result: {
         ...innerData,
-        FG_OUT_kg_h: innerData['FG_OUT_kg_h'],
+        // Fumées épurées et T° de sortie de la tour de lavage (l'amont est dans innerData.T_OUT / FG_OUT_kg_h)
+        ...fumeesSortantes(innerData?.T_scrubber_out, innerData?.FG_scrubber_out_kg_h),
         PollutantInput: innerData['PInput'] || innerData['PollutantInput'] || {},
-        T_OUT: innerData['T_OUT'],
         PollutantOutput: innerData['Poutput'] || innerData['PollutantOutput'] || {},
         ResidusOutput: innerData['Residus'] || innerData['ResidusOutput'] || {},
         MasseDechet: innerData['masse'],

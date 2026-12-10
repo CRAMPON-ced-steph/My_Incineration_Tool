@@ -42,37 +42,109 @@ const sortieCorrigee = (sortie, emetteurId, cibleId, nodes, edges, gainesActives
   return appliquerGaine(sortie, lien, nodes, edges);
 };
 
-// Mode Bilan : dernière sortie envoyée par le nœud `source`, pour un voisin relié APRÈS cet
-// envoi (il n'a donc rien reçu). Mêmes règles que l'envoi : premier voisin aval, gaine du lien.
-// Projets enregistrés avant `sortieBilan` : data.result d'un nœud sans amont (four) est sa sortie.
-const sortieNonRecue = (source, id, edges, { nodes, gainesActives }) => {
-  const data = nodes?.find((n) => n.id === source)?.data;
-  if (!data || voisinReceveur(nodes, edges, 'Bilan', source)?.id !== id) return null;
-  const sansAmont = voisinsAmont(source, edges, 'Bilan').length === 0;
-  const sortie = data.sortieBilan
-    || (sansAmont && Number.isFinite(data.result?.T_OUT) ? sansClesOpex(data.result) : null);
-  return sortie && sortieCorrigee(sortie, source, id, nodes, edges, gainesActives);
+const fourSansAmont = (id, edges) => voisinsAmont(id, edges, 'Bilan').length === 0;
+
+// Mode Bilan : sortie du nœud `source` pour le nœud `id` (gaine du lien comprise).
+// - data.sortieBilan = dernière sortie envoyée : à jour même si le lien a été créé après l'envoi,
+//   ou si `id` n'est pas le premier voisin aval (l'envoi n'alimente que le premier) ;
+// - séparateur 1 → 2 : sa sortie est celle du premier voisin seulement ;
+// - à défaut (projets enregistrés avant `sortieBilan`) : entrée mémorisée, puis data.result d'un
+//   four (nœud sans amont, data.result est donc sa propre sortie).
+const sortiePour = (source, id, edges, memorisee, { nodes, gainesActives }) => {
+  const emetteur = nodes?.find((n) => n.id === source);
+  const corriger = (sortie) => sortieCorrigee(sortie, source, id, nodes, edges, gainesActives);
+  const servi = emetteur
+    && (emetteur.data?.label !== '1to2' || voisinReceveur(nodes, edges, 'Bilan', source)?.id === id);
+  if (servi && emetteur.data.sortieBilan) return corriger(emetteur.data.sortieBilan);
+  if (memorisee) return memorisee;
+  if (servi && fourSansAmont(source, edges) && Number.isFinite(emetteur.data.result?.T_OUT)) {
+    return corriger(sansClesOpex(emetteur.data.result));
+  }
+  return null;
 };
 
-// Données passées au composant d'un nœud : résultat du nœud + entrée reçue de son voisin amont.
-// Uniquement si le nœud a un seul voisin amont relié avec une entrée mémorisée (un mélangeur
-// 2 → 1 garde le comportement d'origine). En Bilan, si le seul voisin amont a été calculé avant
-// la création du lien, sa dernière sortie est reprise (options : { nodes, gainesActives }).
+// Entrées disponibles d'un nœud : { [id du voisin amont relié]: sortie reçue }
+const entreesDisponibles = (data, id, edges, mode, options) => {
+  const entrees = {};
+  for (const source of voisinsAmont(id, edges, mode)) {
+    const memorisee = data?.entrees?.[source];
+    const entree = mode === 'Bilan' ? sortiePour(source, id, edges, memorisee, options) : memorisee;
+    if (entree) entrees[source] = entree;
+  }
+  return entrees;
+};
+
+// Données passées au composant d'un nœud : résultat du nœud + entrée reçue de son voisin amont
+// (options en Bilan : { nodes, gainesActives }).
+// - Un seul voisin amont disponible : c'est son entrée. Plusieurs : en Bilan, celle du dernier
+//   lien créé (le « 2f to 1f » lit directement data.entrees) ; en Retro, rien n'est superposé.
+// - En Bilan, `entreeSource` décrit l'origine : { id, label, plusieursLiens, partagee }.
 // Renvoie l'objet d'origine s'il n'y a rien à superposer.
 export const donneesAvecEntree = (data, id, edges, mode, options = {}) => {
-  const entrees = data?.entrees || {};
+  const entrees = entreesDisponibles(data, id, edges, mode, options);
   const voisins = voisinsAmont(id, edges, mode);
   const sources = voisins.filter((s) => entrees[s]);
-  let entree = sources.length === 1 ? entrees[sources[0]] : null;
-  if (!entree && mode === 'Bilan' && sources.length === 0 && voisins.length === 1) {
-    entree = sortieNonRecue(voisins[0], id, edges, options);
-  }
-  if (!entree) return data;
+  if (sources.length === 0 || (mode !== 'Bilan' && sources.length !== 1)) return data;
+  const source = sources[sources.length - 1];
   const result = { ...(data.result || {}) };
-  for (const [cle, valeur] of Object.entries(entree)) {
+  for (const [cle, valeur] of Object.entries(entrees[source])) {
     if (!estVide(valeur)) result[cle] = valeur;
   }
-  return { ...data, result };
+  if (mode !== 'Bilan') return { ...data, result };
+  const emetteur = options.nodes?.find((n) => n.id === source);
+  return {
+    ...data,
+    result,
+    entrees: { ...(data.entrees || {}), ...entrees },
+    entreeSource: {
+      id: source,
+      label: emetteur?.data?.label ?? '',
+      plusieursLiens: new Set(voisins).size > 1,
+      partagee: emetteur?.data?.label !== '1to2'
+        && new Set(edges.filter((e) => e.source === source).map((e) => e.target)).size > 1,
+    },
+  };
+};
+
+// ─── Nœuds amont à calculer avant d'ouvrir un nœud (mode Bilan) ──────────────
+
+// Empreinte de l'entrée d'un nœud (hachage cyrb53 du JSON) : mémorisée à l'envoi dans
+// data.signatureEntree, elle permet de voir que l'entrée a changé depuis le dernier calcul.
+const signatureEntree = (data, id, edges, options) => {
+  const texte = JSON.stringify(entreesDisponibles(data, id, edges, 'Bilan', options));
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < texte.length; i++) {
+    const c = texte.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+};
+
+// Vrai si le nœud n'a jamais été calculé en Bilan, ou si son entrée a changé depuis. Projets
+// enregistrés sans signature : un nœud déjà calculé est considéré à jour (ses saisies sont dans
+// localStorage, pas dans le projet : le recalculer d'office pourrait changer ses résultats).
+const aCalculer = (node, edges, options) => {
+  const { sortieBilan, signatureEntree: signature, isActive, result } = node.data || {};
+  if (!sortieBilan) return !(isActive && Number.isFinite(result?.T_OUT));
+  return signature !== undefined && signature !== signatureEntree(node.data, node.id, edges, options);
+};
+
+// Amonts (directs ou non) du nœud `id` à calculer, dans l'ordre de `ordre` (four → cheminée)
+export const amontsACalculer = (id, ordre, nodes, edges, options = {}) => {
+  const amonts = new Set();
+  const pile = voisinsAmont(id, edges, 'Bilan');
+  while (pile.length) {
+    const courant = pile.pop();
+    if (courant === id || amonts.has(courant)) continue;
+    amonts.add(courant);
+    pile.push(...voisinsAmont(courant, edges, 'Bilan'));
+  }
+  return ordre.filter((n) => amonts.has(n.id))
+    .map((n) => nodes.find((x) => x.id === n.id))
+    .filter((n) => n && aCalculer(n, edges, { ...options, nodes }));
 };
 
 // ─── Envoi des résultats d'un nœud (« Retour au schéma » ou Calc. All) ───────
@@ -84,7 +156,8 @@ export const donneesAvecEntree = (data, id, edges, mode, options = {}) => {
 //   sortie est aussi mémorisée comme entrée du voisin (data.entrees) ;
 // - l'émetteur garde sa sortie dans data.result (lue par les rapports), plus ses consommations ;
 //   en Bilan, aussi dans data.sortieBilan (data.result est complété par l'amont à chaque envoi
-//   reçu) : reprise par un voisin relié plus tard, voir donneesAvecEntree.
+//   reçu), avec l'empreinte de l'entrée utilisée (data.signatureEntree) : voir donneesAvecEntree
+//   et amontsACalculer.
 // - mode Bilan, gaines prises en compte (options.gainesActives) : la sortie reçue par le voisin
 //   aval est corrigée par la gaine du lien (T_OUT, P_OUT, voir gaine_fct.appliquerGaine) ;
 //   l'émetteur garde sa propre sortie, non corrigée. Pas de gaine en mode Retro.
@@ -123,7 +196,10 @@ export const appliquerEnvoi = (nodes, edges, mode, emetteurId, data, options = {
         data: {
           ...node.data,
           result: { ...resultat },
-          ...(mode === 'Bilan' && { sortieBilan: sortie }),
+          ...(mode === 'Bilan' && {
+            sortieBilan: sortie,
+            signatureEntree: signatureEntree(node.data, node.id, edges, { nodes, gainesActives: options.gainesActives }),
+          }),
           ...(data?.inputData !== undefined && { inputData: data.inputData }),
           ...consoDefinies,
           isActive: true,

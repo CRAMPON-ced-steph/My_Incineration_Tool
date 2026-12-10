@@ -19,9 +19,13 @@ const nombre = (v, d = 0) => {
 
 // Conditions d'entrée = sortie du nœud amont (Main_FLOW superpose l'entrée reçue au résultat du
 // nœud à chaque ouverture : C_Components/entreeNoeud.js).
-const lireAmont = (result) => {
-  const r = result || {};
+// Sans amont disponible, data.result d'un nœud déjà envoyé est sa propre sortie : elle ne sert
+// pas d'entrée (valeurs par défaut, signalées dans l'onglet Gaz).
+const lireAmont = (nodeData) => {
+  const source = nodeData?.entreeSource || null;
+  const r = (source || !nodeData?.sortieBilan ? nodeData?.result : null) || {};
   return {
+    source,
     T_IN: nombre(r.T_OUT, 300),
     FG_IN: r.FG_OUT_kg_h || FG_DEFAUT,
     P_IN: nombre(r.P_OUT, 0),
@@ -47,7 +51,7 @@ const EconomiseurMainPage = ({ nodeData, onSendData, onGoBack, currentLanguage =
   );
 
   const [innerData, setInnerData] = useState(nodeData?.result || {});
-  const [amont] = useState(() => lireAmont(nodeData?.result));
+  const [amont] = useState(() => lireAmont(nodeData));
 
   // ─── Paramètres (localStorage par nœud) ───
   const [params, setParams] = useState(() => chargerParams(code, fluide, nodeId));

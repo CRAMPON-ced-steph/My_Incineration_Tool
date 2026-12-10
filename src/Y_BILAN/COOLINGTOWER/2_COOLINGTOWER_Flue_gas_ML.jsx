@@ -6,12 +6,13 @@ import { fh_CO2, fh_H2O, fh_O2, fh_N2 } from '../../A_Transverse_fonction/enthal
 import { H2O_kg_m3, CO2_kg_m3, O2_kg_m3, N2_kg_m3 } from '../../A_Transverse_fonction/conv_calculation';
 import { h_fumee, Qeau_added_to_be_at_T } from '../../A_Transverse_fonction/enthalpy_mix_gas';
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
+import { CLE_T_SORTIE, temperatureSortie, lireSaisie, lireParametres, ecrireParametres } from '../../C_Components/sortieFumees';
 import { translations } from './COOLINGTOWER_traduction';
 
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
 const COOLINGTOWERFlueGasParameters = ({ innerData, currentLanguage = 'fr', nodeId }) => {
   const initialEmissions_COOLINGTOWER = {
-    'Flue gas temperature outlet [°C]': innerData?.T_OUT || 1,
+    [CLE_T_SORTIE]: '', // vide = température d'entrée
     'Ambient air temperature [°C]': 20,
     'Volume of air ingress [Nm3/h]': 0,
     'Thermal losses [%]': 2,
@@ -24,12 +25,11 @@ const COOLINGTOWERFlueGasParameters = ({ innerData, currentLanguage = 'fr', node
   };
 
   const [emissions_COOLINGTOWER, setEmissions_COOLINGTOWER] = useState(() => {
-    const savedEmissions = localStorage.getItem(`emissions_COOLINGTOWER_${nodeId}`);
-    return savedEmissions ? JSON.parse(savedEmissions) : initialEmissions_COOLINGTOWER;
+    return lireParametres(`emissions_COOLINGTOWER_${nodeId}`, initialEmissions_COOLINGTOWER, 1);
   });
 
   useEffect(() => {
-    localStorage.setItem(`emissions_COOLINGTOWER_${nodeId}`, JSON.stringify(emissions_COOLINGTOWER));
+    ecrireParametres(`emissions_COOLINGTOWER_${nodeId}`, emissions_COOLINGTOWER);
   }, [emissions_COOLINGTOWER]);
 
   // Input data with fallback values
@@ -38,7 +38,7 @@ const COOLINGTOWERFlueGasParameters = ({ innerData, currentLanguage = 'fr', node
   const FG_IN = innerData?.FG_OUT_kg_h || { CO2: 1, H2O: 1, O2: 1, N2: 1 };
 
   // Extract parameters from state
-  const T_out = emissions_COOLINGTOWER['Flue gas temperature outlet [°C]'];
+  const T_out = temperatureSortie(emissions_COOLINGTOWER[CLE_T_SORTIE], T_IN);
   const T_air = emissions_COOLINGTOWER['Ambient air temperature [°C]'];
   const V_air_ingress = emissions_COOLINGTOWER['Volume of air ingress [Nm3/h]'];
   const Pth = emissions_COOLINGTOWER['Thermal losses [%]'];
@@ -79,13 +79,13 @@ const COOLINGTOWERFlueGasParameters = ({ innerData, currentLanguage = 'fr', node
     H_in_COOLINGTOWER = h_fumee(T_IN, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     H_out_COOLINGTOWER = h_fumee(T_out + (T_out - T_with_air_ingress_out), FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     Delta_H = H_in_COOLINGTOWER * (1 - Pth / 100) - H_out_COOLINGTOWER;
-    Q_eau_kg_h = Qeau_added_to_be_at_T(T_IN, T_eau, T_out + (T_out - T_with_air_ingress_out), Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
+    Q_eau_kg_h = Math.max(0, Qeau_added_to_be_at_T(T_IN, T_eau, T_out + (T_out - T_with_air_ingress_out), Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2));
   } else {
     T_with_air_ingress_out = T_out;
     H_in_COOLINGTOWER = h_fumee(T_IN, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     H_out_COOLINGTOWER = h_fumee(T_out, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     Delta_H = H_in_COOLINGTOWER * (1 - Pth / 100) - H_out_COOLINGTOWER;
-    Q_eau_kg_h = Qeau_added_to_be_at_T(T_IN, T_eau, T_out, Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
+    Q_eau_kg_h = Math.max(0, Qeau_added_to_be_at_T(T_IN, T_eau, T_out, Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2));
   }
 
   // Output composition
@@ -116,6 +116,7 @@ const COOLINGTOWERFlueGasParameters = ({ innerData, currentLanguage = 'fr', node
     innerData.FG_humide_tot = FG_humide_tot_m3_h;
     innerData.FG_sec_tot = FG_sec_tot_m3_h;
     innerData.T_sortie = T_out;
+    innerData.FG_sortie_kg_h = masses_FG_out_COOLINGTOWER; // envoyée à l'aval (sortieFumees)
     innerData.Pin_mmCE = P_IN;
     innerData.FG_humide_EAU_tot = FG_humide_EAU_tot_m3_h;
     innerData.Q_eau_kg_h = Q_eau_kg_h;
@@ -196,7 +197,8 @@ const COOLINGTOWERFlueGasParameters = ({ innerData, currentLanguage = 'fr', node
               <input
                 type="number"
                 value={value}
-                onChange={(e) => handleChange(key, parseFloat(e.target.value) || 0)}
+                placeholder={key === CLE_T_SORTIE ? T_IN.toFixed(1) : undefined}
+                onChange={(e) => handleChange(key, lireSaisie(key, e.target.value))}
                 style={{
                   flex: '0 0 150px',
                   padding: '8px',
