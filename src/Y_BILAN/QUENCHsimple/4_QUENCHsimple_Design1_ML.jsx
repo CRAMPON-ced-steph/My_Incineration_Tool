@@ -386,7 +386,7 @@ const QUENCHsimpleDesign = ({ innerData, setInnerData, upstreamT_IN, currentLang
 
   return (
     <QSDesignCtx.Provider value={t}>
-    <div className="cadre_pour_onglet">
+    <div className="cadre_pour_onglet cadre_large">
       {/* PDC aéraulique */}
       <Section title={t('Pertes de charge aéraulique')} results={elements_PDC}>
         <ParameterInput translationKey="Pression aéraulique [mmCE]" value={PDC_calcul['Pression aéraulique [mmCE]']} 
@@ -400,11 +400,11 @@ const QUENCHsimpleDesign = ({ innerData, setInnerData, upstreamT_IN, currentLang
         title={t('Dimensionnement du Quench')}
         results={elementsGeneric}
       >
-        <div style={{ display: 'flex', gap: '30px', marginBottom: '20px' }}>
-          <div style={{ flex: 1 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '30px', marginBottom: '20px' }}>
+          <div style={{ flex: '1 1 300px', maxWidth: '300px' }}>
             <div style={{ width: '100%', maxWidth: '300px' }}><SprayTower /></div>
           </div>
-          <div style={{ flex: 1, display: 'grid', gap: '15px' }}>
+          <div style={{ flex: '1 1 440px', minWidth: 0, display: 'grid', gap: '15px' }}>
             <ParameterInputWithSpinner translationKey="Quench diameter [m]" value={DiameterQuench}
               onChange={(v) => handleParametresChange('Quench diameter [m]', v)} increment={0.1} onSpinnerChange={handleSpinnerChange} />
             <ParameterInputWithSpinner translationKey="Pression pulverisation [bar]" value={P_pulverisation}

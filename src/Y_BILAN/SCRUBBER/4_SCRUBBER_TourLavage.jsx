@@ -501,7 +501,7 @@ const InField = ({ label, unit, step = '0.01', disabled = false, value, onChange
           onChange(e.target.value);
         }}
         style={{
-          flex: '0 0 120px', padding: '5px 8px', textAlign: 'right',
+          flex: '0 1 190px', minWidth: 100, boxSizing: 'border-box', padding: '5px 8px', textAlign: 'right',
           border: '1px solid #7cc7d8', borderRadius: 4, backgroundColor: disabled ? '#eee' : '#e0f7fa',
           fontFamily: 'monospace',
         }}
@@ -703,10 +703,10 @@ const TourLavageCalculator = ({ innerData = {}, setInnerData, currentLanguage = 
     setInnerData((prev) => ({ ...prev, ...payload }));
   }, [r, inp, pressionEntree, pdcTour, pressionSortie, setInnerData]);
 
-  const twoCol = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignItems: 'start' };
+  const twoCol = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))', gap: 16, alignItems: 'start' };
 
   return (
-    <div className="cadre_pour_onglet">
+    <div className="cadre_pour_onglet cadre_large">
       {/* Bandeau légende + actions */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
         <div style={{ display: 'flex', gap: 8, fontSize: 11 }}>

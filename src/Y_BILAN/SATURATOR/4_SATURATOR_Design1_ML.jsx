@@ -680,7 +680,7 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
   ];
 
   return (
-    <div className="cadre_pour_onglet">
+    <div className="cadre_pour_onglet cadre_large">
       {/* Légende + recharger */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
         <div style={{ display: 'flex', gap: 8, fontSize: 11 }}>
@@ -758,11 +758,11 @@ const SATURATORDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN,
 
       {/* Dimensionnement du Quench */}
       <QSection title={t('Dimensionnement du Quench')} results={elementsSaturation} t={t}>
-        <div style={{ display: 'flex', gap: '30px', marginBottom: '10px' }}>
-          <div style={{ flex: 1 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '30px', marginBottom: '10px' }}>
+          <div style={{ flex: '1 1 300px', maxWidth: '300px' }}>
             <div style={{ width: '100%', maxWidth: '300px' }}><SprayTower /></div>
           </div>
-          <div style={{ flex: 1.4, display: 'grid', gap: '12px' }}>
+          <div style={{ flex: '1 1 440px', minWidth: 0, display: 'grid', gap: '12px' }}>
             <AutoSize
               actif={autoSize} onToggle={basculerAutoSize} alerte={taille?.alerte} max={DIAM_QUENCH.at(-1)}
               valeur={taille && `Ø ${fmt(taille.diamQuench, 2)} m`} currentLanguage={currentLanguage}
