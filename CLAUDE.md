@@ -698,6 +698,9 @@ Les anomalies relevées mais non corrigées (GF, RK) sont listées dans `a_faire
 - `nodeDataSelection` est mémoïsé sur `[selectedNode, edges, mode]` : les Parameter_Tab Retro recalculent à chaque changement de `nodeData` (ne pas recréer l'objet à chaque rendu, sinon boucle d'envoi).
 - Les composants reçoivent une copie : les mutations de `innerData` ne modifient plus le `data.result` stocké du nœud ; seul l'envoi (« Retour au schéma ») l'enregistre.
 - Projets enregistrés avant la correction : `entrees` absent → ancien comportement jusqu'à ce que le nœud amont renvoie ses résultats une fois.
+- **Nœud relié après le calcul de son amont, mode Bilan (2026-12-10)** : un équipement ajouté ou relié après l'envoi du four n'avait rien reçu ; il affichait sa valeur par défaut (Cooling_HX_eau : 300 °C), puis sa propre sortie à la réouverture, au lieu de la température après HX du FB. L'émetteur garde maintenant sa sortie dans `data.sortieBilan` (non corrigée par la gaine, sans clés OPEX), et `donneesAvecEntree` la reprend si le nœud n'a qu'un voisin amont et aucune entrée mémorisée, avec les règles de l'envoi (premier voisin aval seulement, gaine du lien si prise en compte). Projets antérieurs : `data.result` du four (nœud sans amont).
+- **Passage d'un nœud à l'autre sans « Retour au schéma », mode Bilan (2026-12-10)** : `Main_FLOW.onNodeClick` envoie d'abord les résultats du nœud ouvert (`EnvoiAutoContext`, fonction déclarée par `useEnvoiAuto`), puis ouvre l'autre nœud avec les données à jour (`nodes` lu à l'ouverture, hors dépendances de `nodeDataSelection`).
+- Reste inchangé : un amont jamais calculé ne transmet rien (valeurs par défaut affichées) → ouvrir le four puis « Retour au schéma », ou ⚙ Calc. All.
 
 ### Calcul des onglets sans les ouvrir — `ContenuOnglets` (2026-11-18)
 
