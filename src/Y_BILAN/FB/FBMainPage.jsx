@@ -302,6 +302,7 @@ const FBMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLan
       `airComposition_FB${suffix}`,
       `emissions2_FB${suffix}`,
       `freeParams_HX_FB${suffix}`,
+      `voute_FB${suffix}`,
       `opexDashboard_FB${suffix}`,
     ];
     keys.forEach((k) => {
