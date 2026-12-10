@@ -3,6 +3,7 @@ import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './SCRUBBER_traduction';
 import { tlTranslations } from './TourLavage_traduction';
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
+import AutoSize from '../../C_Components/AutoSize';
 
 // ═══════════════════════════════════════════════════════════════════
 // TOUR DE LAVAGE — Portage du module VB.NET Pyrofluid
@@ -96,7 +97,9 @@ function saturationAdiabatique(mas, entIn, Tin, p) {
   let bas = 0, haut = Tin;
   for (let i = 0; i < 80; i++) {
     const mil = (bas + haut) / 2;
-    if (ecart(mil) > 0) haut = mil; else bas = mil;
+    // au-dessus de l'ébullition, l'eau à saturation est infinie (écart NaN) : la solution est plus bas
+    const e = ecart(mil);
+    if (!Number.isFinite(e) || e > 0) haut = mil; else bas = mil;
   }
   const T = (bas + haut) / 2;
   return { T, mH2O: eau(T) };
@@ -425,6 +428,36 @@ export function calculTour(inp) {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// AUTO SIZE — plus petit diamètre standard (avec son débit d'arrosage associé) dont le taux
+// d'engorgement est ≤ 70 %. Débit d'arrosage saisi (inp.arrosageSaisi) : gardé pour tous les diamètres.
+// Au-delà de 2,8 m : diamètre calculé par pas de 0,1 m, même arrosage par m² que le 2,8 m (alerte
+// horsGamme). Retourne null si l'engorgement n'est pas calculable.
+// ═══════════════════════════════════════════════════════════════════
+const ENGORGEMENT_MAX = 70; // %
+const DIAM_MAX_CALCULE = 10; // m
+
+export function dimensionnerTour(inp) {
+  const essai = (D, debitStd, alerte) => {
+    const debArrosage = inp.arrosageSaisi ? inp.debArrosage : debitStd;
+    const taux = calculTour({ ...inp, diamRetenu: D, debArrosage })?.tauxEngor;
+    return { diamRetenu: D, debArrosage, alerte, taux, convient: taux > 0 && taux <= ENGORGEMENT_MAX };
+  };
+  for (let i = 0; i < DIAM_STD.length; i++) {
+    const t = essai(DIAM_STD[i], DEBIT_STD[i] * 1000, null);
+    if (!(t.taux > 0)) return null;
+    if (t.convient) return t;
+  }
+  const dMax = DIAM_STD.at(-1);
+  const arrosageParD2 = (DEBIT_STD.at(-1) * 1000) / (dMax * dMax);
+  for (let d = Math.round(dMax * 10) + 1; d <= DIAM_MAX_CALCULE * 10; d++) {
+    const D = d / 10;
+    const t = essai(D, Math.round((arrosageParD2 * D * D) / 1000) * 1000, 'horsGamme');
+    if (t.convient) return t;
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // COMPOSANTS UI — définis au niveau module pour avoir des références
 // stables entre renders et éviter la perte de focus sur les inputs.
 // ═══════════════════════════════════════════════════════════════════
@@ -548,6 +581,7 @@ const TourLavageCalculator = ({ innerData = {}, setInnerData, currentLanguage = 
       tsQuench: Q ? (innerData?.recup_Ts ?? 0) : 0,
       roEpureeQuench: Q ? (innerData?.RoEpuree ?? 0) : 0,
       cibleSO2: 50, cibleHCl: 10,
+      autoSize: true, arrosageSaisi: false,
       diamRetenu: 1.2, debArrosage: 25000, concLiqSO2: 4.5, pourNaOH: 30,
       typeGarn: 'VSP', facteurGarn: 82, surfaceVolGarn: 100, diamGarn: 0.051,
       sigmaTenSup: 0.033, coefHautSat: 1.5,
@@ -559,36 +593,59 @@ const TourLavageCalculator = ({ innerData = {}, setInnerData, currentLanguage = 
     };
   }, [innerData]);
 
-  const [inp, setInp] = useState(() => {
-    const saved = localStorage.getItem(`tourLavage_${nodeId}`);
-    return saved ? { ...defaultsFromNode(), ...JSON.parse(saved) } : defaultsFromNode();
+  // Valeurs saisies. `inp` (plus bas) = valeurs utilisées : diamètre et arrosage de l'Auto size s'il est actif.
+  const [saisie, setSaisie] = useState(() => {
+    const saved = JSON.parse(localStorage.getItem(`tourLavage_${nodeId}`) || 'null');
+    if (!saved) return defaultsFromNode();
+    // Réglages antérieurs à l'Auto size : un diamètre ou un arrosage choisi à la main est gardé
+    const autoSize = saved.autoSize ?? (saved.diamRetenu === 1.2 && saved.debArrosage === 25000);
+    return { ...defaultsFromNode(), ...saved, autoSize };
   });
 
   useEffect(() => {
-    localStorage.setItem(`tourLavage_${nodeId}`, JSON.stringify(inp));
-  }, [inp, nodeId]);
+    localStorage.setItem(`tourLavage_${nodeId}`, JSON.stringify(saisie));
+  }, [saisie, nodeId]);
+
+  const taille = useMemo(() => (saisie.autoSize ? dimensionnerTour(saisie) : null), [saisie]);
+  const inp = useMemo(() => (taille
+    ? { ...saisie, diamRetenu: taille.diamRetenu, debArrosage: taille.debArrosage }
+    : saisie), [saisie, taille]);
 
   // Flux amont courant : rechargé dans la tour dès qu'il change (voir CHAMPS_FLUX).
   const flux = useMemo(() => fluxDe(defaultsFromNode()), [defaultsFromNode]);
   const signatureFlux = JSON.stringify(flux);
   useEffect(() => {
-    setInp((s) => (s._flux === signatureFlux ? s : { ...s, ...flux, _flux: signatureFlux }));
+    setSaisie((s) => (s._flux === signatureFlux ? s : { ...s, ...flux, _flux: signatureFlux }));
   }, [signatureFlux]);
 
-  const set = useCallback((k) => (v) => setInp((s) => ({ ...s, [k]: v })), []);
-  const setNum = useCallback((k) => (v) => setInp((s) => ({ ...s, [k]: parseValue(v) })), []);
+  const set = useCallback((k) => (v) => setSaisie((s) => ({ ...s, [k]: v })), []);
+  const setNum = useCallback((k) => (v) => setSaisie((s) => ({ ...s, [k]: parseValue(v) })), []);
 
   const rechargerDepuisFlux = () => {
-    setInp((s) => ({ ...s, ...flux, _flux: signatureFlux }));
+    setSaisie((s) => ({ ...s, ...flux, _flux: signatureFlux }));
   };
 
   const clearMemory = () => {
     localStorage.removeItem(`tourLavage_${nodeId}`);
-    setInp(defaultsFromNode());
+    setSaisie(defaultsFromNode());
   };
 
-  const selectDiam = (i) =>
-    setInp((s) => ({ ...s, diamRetenu: DIAM_STD[i], debArrosage: DEBIT_STD[i] * 1000 }));
+  // Diamètre choisi à la main : l'Auto size est coupé
+  const selectDiam = (i) => {
+    if (i < 0) return; // diamètre calculé, hors gamme
+    setSaisie((s) => ({ ...s, diamRetenu: DIAM_STD[i], debArrosage: DEBIT_STD[i] * 1000, autoSize: false, arrosageSaisi: false }));
+  };
+  // Arrosage saisi : gardé, l'Auto size cherche le diamètre pour ce débit (le champ renvoie sa valeur
+  // quand on en sort : ignorée si elle n'a pas changé)
+  const setArrosage = (v) => {
+    const debit = parseValue(v);
+    if (debit !== inp.debArrosage) setSaisie((s) => ({ ...s, debArrosage: debit, arrosageSaisi: true }));
+  };
+  const basculerAutoSize = () => setSaisie((s) => ({
+    ...s, autoSize: !s.autoSize, arrosageSaisi: false,
+    // coupé : la taille trouvée reste et devient modifiable
+    ...(s.autoSize && { diamRetenu: inp.diamRetenu, debArrosage: inp.debArrosage }),
+  }));
 
   const r = useMemo(() => calculTour(inp), [inp]);
 
@@ -659,7 +716,7 @@ const TourLavageCalculator = ({ innerData = {}, setInnerData, currentLanguage = 
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
-            onClick={() => setInp((s) => ({ ...s, modeOrigine: !s.modeOrigine }))}
+            onClick={() => setSaisie((s) => ({ ...s, modeOrigine: !s.modeOrigine }))}
             title={t('TL_origin_mode_hint')}
             style={{ padding: '6px 12px', background: inp.modeOrigine ? '#b45309' : '#e5e7eb', color: inp.modeOrigine ? 'white' : '#374151', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
           >
@@ -718,6 +775,10 @@ const TourLavageCalculator = ({ innerData = {}, setInnerData, currentLanguage = 
           </TLSection>
 
           <TLSection title={t('TL_section_column')}>
+            <AutoSize
+              actif={saisie.autoSize} onToggle={basculerAutoSize} alerte={taille?.alerte} max={DIAM_STD.at(-1)}
+              valeur={taille && `Ø ${fmt(taille.diamRetenu, 2)} m, ${fmt(taille.debArrosage / 1000, 0)} m³/h`} currentLanguage={currentLanguage}
+            />
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <label style={{ flex: 1, minWidth: 180, textAlign: 'right', fontWeight: 500, color: '#333', fontSize: 13 }}>
                 {t('TL_selected_diameter')} :
@@ -730,10 +791,11 @@ const TourLavageCalculator = ({ innerData = {}, setInnerData, currentLanguage = 
                 {DIAM_STD.map((d, i) => (
                   <option key={d} value={i}>{d.toFixed(2)}</option>
                 ))}
+                {!DIAM_STD.includes(inp.diamRetenu) && <option value={-1}>{inp.diamRetenu.toFixed(2)}</option>}
               </select>
               <span style={{ flex: '0 0 70px', fontSize: 11, color: '#888' }}>m</span>
             </div>
-            <InField label="TL_spray_flow" unit="kg/h" step="100" value={inp.debArrosage} onChange={setNum('debArrosage')} t={t} />
+            <InField label="TL_spray_flow" unit="kg/h" step="100" value={inp.debArrosage} onChange={setArrosage} t={t} />
             <InField label="TL_naoh_pct" unit="%" step="0.5" value={inp.pourNaOH} onChange={setNum('pourNaOH')} t={t} />
             <InField label="TL_so2_salts" unit="%" step="0.1" value={inp.concLiqSO2} onChange={setNum('concLiqSO2')} t={t} />
             <InField label="TL_target_so2" unit="mg/Nm³" step="1" value={inp.cibleSO2} onChange={setNum('cibleSO2')} t={t} />
