@@ -266,7 +266,7 @@ const QUENCHDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN, cu
   ];
 
   return (
-    <div className="cadre_pour_onglet">
+    <div className="cadre_pour_onglet cadre_large">
       <div style={{ padding: 12, marginBottom: 12, borderRadius: 4, backgroundColor: '#e0f2fe', color: '#075985', border: '1px solid #7dd3fc' }}>
         ℹ️ {t('QD_info_sans_saturation')}
       </div>
@@ -295,11 +295,11 @@ const QUENCHDesign = ({ innerData, setInnerData, upstreamT_IN, upstreamFG_IN, cu
 
       {/* Dimensionnement du Quench */}
       <QSection title={t('Dimensionnement du Quench')} results={elementsDim} t={t}>
-        <div style={{ display: 'flex', gap: '30px', marginBottom: '10px' }}>
-          <div style={{ flex: 1 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '30px', marginBottom: '10px' }}>
+          <div style={{ flex: '1 1 300px', maxWidth: '300px' }}>
             <div style={{ width: '100%', maxWidth: '300px' }}><SprayTower /></div>
           </div>
-          <div style={{ flex: 1.4, display: 'grid', gap: '12px' }}>
+          <div style={{ flex: '1 1 440px', minWidth: 0, display: 'grid', gap: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <label style={{ flex: 1, minWidth: '250px', textAlign: 'right', fontWeight: '500', color: '#333' }}>
                 {t('Quench diameter [m]')} :

@@ -109,6 +109,14 @@ body {
   margin: 0 auto;
 }
 
+/* Onglets à deux colonnes ou avec image (quench, saturateur, tour de lavage) : fenêtre de 1240 px,
+   réduite à la place disponible à droite du menu sur un petit écran */
+.cadre_pour_onglet.cadre_large {
+  box-sizing: border-box;
+  max-width: none;
+  width: min(1160px, calc(100vw - 300px));
+}
+
 
 
 

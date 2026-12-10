@@ -185,6 +185,10 @@ The selected-node outline thickness is overridden in `src/index.css`:
 
 ReactFlow's default is `0 0 0 0.5px`. Adjust the third value (`1.5px`) to change thickness.
 
+### Largeur des fenêtres d'équipement
+
+`cadre_pour_onglet` limite un onglet à 800 px. Un onglet à deux colonnes ou avec une image utilise `className="cadre_pour_onglet cadre_large"` (`src/index.css`) : fenêtre de 1 240 px, réduite à la place disponible sur un petit écran. Appliqué le 10/12/2026 aux onglets Design de SATURATOR, QUENCH, QUENCHsimple et à la tour de lavage (tableaux et champs hors cadre avant). Y mettre des colonnes qui passent à la ligne (`flexWrap: 'wrap'`, `repeat(auto-fit, minmax(…))`) et des champs qui peuvent rétrécir.
+
 ### Anti-pattern : ne JAMAIS définir un composant React à l'intérieur d'un autre composant
 
 ```jsx
