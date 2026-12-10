@@ -12,6 +12,20 @@ import '../../index.css';
 import { useEnvoiAuto } from '../../C_Components/envoiAuto';
 import { fumeesSortantes } from '../../C_Components/sortieFumees';
 
+// Données de saturation (FG_quench_out_kg_h…) : elles restent dans le résultat du nœud quand le
+// saturateur est retiré de la ligne ou remplacé. On ne les garde que si elles décrivent les fumées
+// reçues (même eau, même température à 5 °C près : refroidissement dans une gaine) ; sinon la tour
+// repartait de l'ancienne température de saturation.
+const sansSaturationPerimee = (result) => {
+  const { FG_quench_out_kg_h: Q, T_quench_out: Ts, T_OUT, FG_OUT_kg_h: FG } = result || {};
+  if (!Q) return result;
+  const eau = Q.H2O || 0;
+  const valable = Math.abs(Ts - T_OUT) <= 5 && Math.abs(eau - (FG?.H2O || 0)) <= 0.01 * Math.max(1, eau);
+  return valable ? result : {
+    ...result, FG_quench_out_kg_h: null, T_quench_out: null, recup_Ts: null, RoEpuree: null, P_quench_out_mmCE: null,
+  };
+};
+
 const SCRUBBERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLanguage = 'fr', nodeId }) => {
   const languageCode = getLanguageCode(currentLanguage);
   const t = (key) => {
@@ -24,7 +38,7 @@ const SCRUBBERMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, curr
     );
   };
 
-  const [innerData, setInnerData] = useState(nodeData.result);
+  const [innerData, setInnerData] = useState(() => sansSaturationPerimee(nodeData.result));
   const [activeTab, setActiveTab] = useState(0);
 
   const tabs = [

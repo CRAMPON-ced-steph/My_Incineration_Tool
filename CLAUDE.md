@@ -681,6 +681,8 @@ Doit être l'**inverse cohérent** de `option_T` :
 - **SATURATOR, sortie** : l'onglet Fumées (`2_SATURATOR_Flue_gas_ML.jsx`) envoie à l'aval les fumées saturées de l'onglet Design (`T_quench_out`, `FG_quench_out_kg_h`) : `T_OUT` = Ts, `FG_OUT_kg_h` = fumées saturées, `Q_eau_kg_h` = eau évaporée ; température visée, entrée d'air et pertes thermiques non utilisées (formulaire masqué, message `SAT_info_sortie_saturee`). Repli sur le refroidissement à la température visée tant que le calcul de saturation n'est pas disponible.
 - **QUENCH** : l'onglet Design (`4_QUENCH_Design1_ML.jsx`) n'a plus de calcul de saturation. `dimensionnerQuench` : vitesse de colonne (fumées d'entrée), vitesse au cône et ΔP venturi (1,5 ρ v² / 2g, fumées réelles de sortie `T_OUT` / `FG_OUT_kg_h` de l'onglet Fumées), gamme Pyrofluid des diamètres et cônes ; OPEX eau = eau injectée ; résultats dans `innerData.QUENCH_design` (rapport). Le nœud envoie `FG_quench_out_kg_h`, `T_quench_out`, `recup_Ts`, `QD` à `null` : une tour de lavage en aval reprend `T_OUT` / `FG_OUT_kg_h`.
 - **QUENCHsimple** : eau du Design = `Q_eau_kg_h` de l'onglet Fumées, 0 sans refroidissement (avant : 5 000 kg/h par défaut, `|| 5000`).
+- **SATURATOR, fumées sans HCl (2026-12-10)** : Pyrofluid n'a pas de solution (concentration et purge acides indéterminées). `calculSaturator` fait alors le calcul corrigé dans les deux modes, avec une recirculation d'eau pure et une purge nulle (`sansHCl`, message `QD_info_sans_hcl`). Avant : pas de résultat, le saturateur renvoyait la température amont. Sans résultat (erreur), `T_quench_out`, `FG_quench_out_kg_h`… sont mis à `null` (plus de valeurs d'un calcul précédent).
+- **Tour de lavage, données de saturation périmées (2026-12-10)** : `sansSaturationPerimee` (`SCRUBBERMainPage.jsx`) écarte les données du saturateur gardées dans le résultat du nœud si elles ne décrivent plus les fumées reçues (écart > 5 °C ou > 1 % d'eau). Avant : saturateur retiré ou remplacé par un quench → la tour gardait l'ancienne température de saturation.
 - Rappel : l'eau injectée de l'onglet Fumées (QUENCH, QUENCHsimple) vient de `Qeau_added_to_be_at_T`, qui la compte deux fois (`a_faire.md`).
 
 ### GF — ventilateurs d'air et mâchefers dans l'OPEX (2026-12-10)
@@ -731,6 +733,7 @@ Les anomalies relevées mais non corrigées (GF, RK) sont listées dans `a_faire
 - **Bug corrigé (mode Bilan)** : cyclone, BHF, électrofiltre, réacteur, tour de refroidissement et tour de lavage renvoyaient à l'aval `T_OUT` / `FG_OUT_kg_h` reçus de l'amont (cyclone à 210 °C → le BHF partait de la T d'entrée du cyclone).
 - Modèle commun : dans la page, `innerData.T_OUT` / `FG_OUT_kg_h` restent l'**entrée** (lue par tous les onglets) ; l'onglet Fumées écrit `T_sortie` et `FG_sortie_kg_h` ; la MainPage envoie `...sortieFumees(innerData)` = `T_OUT`, `FG_OUT_kg_h`, `FG_OUT_Nm3_h` de sortie (repris aussi par l'onglet Rapport). Tour de lavage : `fumeesSortantes(T_scrubber_out, FG_scrubber_out_kg_h)`. Sortie non calculée (NaN) → valeurs reçues gardées.
 - **T° de sortie vide par défaut = T° d'entrée** (affichée en gris) ; une valeur saisie est gardée. Avant : 400 °C, ou T d'entrée du premier passage figée. `lireParametres` remet à vide ces anciennes valeurs par défaut (`_version` 2 dans `emissions_<EQ>_<nodeId>`).
+- **Tour de lavage, onglet Fumées (demande de Cédric)** : même règle (vide = T° d'entrée), et sortie toujours ≤ entrée : une saisie plus élevée est limitée à l'entrée et signalée (`SCR_sortie_limitee`). Avant : T d'entrée du premier passage figée (sortie 400 °C pour 79 °C à l'entrée après ajout d'un saturateur). `ancienDefaut` de `lireParametres` peut être une fonction. Eau injectée jamais négative.
 - **Cyclone et électrofiltre : pas d'eau injectée** (équipements secs, comme le BHF) ; la baisse de température est une perte thermique. Réacteur et tour de refroidissement : eau injectée transmise, jamais négative (toujours surestimée par `Qeau_added_to_be_at_T`, voir `a_faire.md`).
 
 ### Calcul des onglets sans les ouvrir — `ContenuOnglets` (2026-11-18)
@@ -753,6 +756,13 @@ Les anomalies relevées mais non corrigées (GF, RK) sont listées dans `a_faire
 - Le panneau du nœud ouvert est fermé au lancement (mêmes clés localStorage). Les composants par type de nœud sont dans `COMPOSANTS_BILAN` / `COMPOSANTS_RETRO` (niveau module de `Main_FLOW.jsx`).
 - Vérifié (jsdom, chaîne FB → WHB → électrofiltre → quench → DeNOx → tour de lavage → ventilateur → cheminée) : résultats de tous les nœuds identiques à l'ouverture manuelle de chaque nœud suivie de « Retour au schéma » ; ≈ 0,3 à 1,5 s par nœud.
 - Séparateur 1 → 2 : comme l'envoi manuel, seul le premier voisin aval reçoit les données.
+
+### Liens du schéma — liens invisibles et numérotation (2026-12-10)
+
+- `C_Components/liens.js`, fonctions pures. **`liensValides`** retire les liens que React Flow ne dessine pas mais qui comptent dans le calcul : départ d'une cheminée, arrivée sur un four, nœud supprimé, nœud relié à lui-même. Appliqué en continu dans `Main_FLOW` (effet sur `[nodes, edges]`), donc aussi aux anciens projets chargés.
+- **Bug corrigé** : un équipement ajouté après la cheminée recevait un lien invisible STACK → équipement ; une fois inséré dans la ligne, ce lien fermait une boucle et Calc. All ignorait tous les nœuds de la boucle sans le dire (« ✓ 3 nœuds calculés » sur 7) ; le scrubber gardait la température de l'ancien équipement amont au lieu de celle du saturateur. `onAddNode` ne relie plus à une cheminée ni à un nœud supprimé.
+- **`numeroterLiens`** (demande de Cédric) : Calc. All (Bilan et Retro) renumérote tous les liens selon leur rang dans la ligne, four → cheminée, 1, 2, 3… ; réunion de deux lignes : on continue la plus longue.
+- Boucle tracée à la main : ses nœuds n'ont pas d'ordre de calcul → comptés comme non calculés dans le bandeau (« ⚠ n/N »), détail dans la console.
 
 ### Pertes de charge côté fumées — DeNOx, tour de lavage, chaudière (2026-11-18)
 

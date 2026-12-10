@@ -5,6 +5,7 @@ import { fh_CO2, fh_H2O, fh_O2, fh_N2 } from '../../A_Transverse_fonction/enthal
 
 
 import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
+import { CLE_T_SORTIE, temperatureSortie, lireSaisie, lireParametres, ecrireParametres } from '../../C_Components/sortieFumees';
 import { translations } from './SCRUBBER_traduction';
 
 import { H2O_kg_m3, CO2_kg_m3, O2_kg_m3, N2_kg_m3 } from '../../A_Transverse_fonction/conv_calculation';
@@ -13,7 +14,7 @@ import { h_fumee, Qeau_added_to_be_at_T } from '../../A_Transverse_fonction/enth
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
 const SCRUBBERFlueGasParameters = ({ innerData, currentLanguage = 'fr', onDataUpdate, nodeId }) => {
   const initialEmissions_SCRUBBER = {
-    'Flue gas temperature outlet [°C]': innerData?.T_OUT || 1,
+    [CLE_T_SORTIE]: '', // vide = température d'entrée
     'Ambient air temperature [°C]': 20,
     'Volume of air ingress [Nm3/h]': 0,
     'Thermal losses [%]': 2,
@@ -25,14 +26,15 @@ const SCRUBBERFlueGasParameters = ({ innerData, currentLanguage = 'fr', onDataUp
     return translations[languageCode]?.[key] || translations['fr']?.[key] || key;
   };
 
-  const [emissions_SCRUBBER, setEmissions_SCRUBBER] = useState(() => {
-    const savedEmissions = localStorage.getItem(`emissions_SCRUBBER_${nodeId}`);
-    return savedEmissions ? JSON.parse(savedEmissions) : initialEmissions_SCRUBBER;
-  });
+  const T_IN = innerData?.T_OUT || 1;
+
+  // Ancienne valeur par défaut (T d'entrée du premier passage, figée) : vidée si elle dépasse l'entrée
+  const [emissions_SCRUBBER, setEmissions_SCRUBBER] = useState(() =>
+    lireParametres(`emissions_SCRUBBER_${nodeId}`, initialEmissions_SCRUBBER, (T) => T === 400 || T > T_IN));
 
   useEffect(() => {
-    localStorage.setItem(`emissions_SCRUBBER_${nodeId}`, JSON.stringify(emissions_SCRUBBER));
-  }, [emissions_SCRUBBER]);
+    ecrireParametres(`emissions_SCRUBBER_${nodeId}`, emissions_SCRUBBER);
+  }, [emissions_SCRUBBER, nodeId]);
 
   // Utiliser le callback fourni si disponible, sinon modifier directement
   const updateInnerData = useCallback((updates) => {
@@ -43,11 +45,12 @@ const SCRUBBERFlueGasParameters = ({ innerData, currentLanguage = 'fr', onDataUp
     }
   }, [innerData, onDataUpdate]);
 
-  const T_IN = innerData?.T_OUT || 1;
   const FG_IN = innerData?.FG_OUT_kg_h || { CO2: 1, H2O: 1, O2: 1, N2: 1 };
 
   const T_in = T_IN;
-  const T_out = emissions_SCRUBBER['Flue gas temperature outlet [°C]'];
+  // Un laveur ne réchauffe pas les fumées : sortie ≤ entrée, quelle que soit la saisie
+  const T_saisie = temperatureSortie(emissions_SCRUBBER[CLE_T_SORTIE], T_IN);
+  const T_out = Math.min(T_saisie, T_IN);
   const T_air = emissions_SCRUBBER['Ambient air temperature [°C]'];
   const V_air_ingress = emissions_SCRUBBER['Volume of air ingress [Nm3/h]'];
   const Pth = emissions_SCRUBBER['Thermal losses [%]'];
@@ -82,7 +85,7 @@ const SCRUBBERFlueGasParameters = ({ innerData, currentLanguage = 'fr', onDataUp
     H_out_SCRUBBER = h_fumee(T_out + (T_out - T_with_air_ingress_out), FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     Delta_H = H_in_SCRUBBER * (1 - Pth / 100) - H_out_SCRUBBER;
 
-    Q_eau_kg_h = Qeau_added_to_be_at_T(
+    Q_eau_kg_h = Math.max(0, Qeau_added_to_be_at_T(
       T_in,
       T_eau,
       T_out + (T_out - T_with_air_ingress_out),
@@ -91,13 +94,13 @@ const SCRUBBERFlueGasParameters = ({ innerData, currentLanguage = 'fr', onDataUp
       FG_IN.H2O,
       FG_IN.N2,
       FG_IN.O2
-    );
+    ));
   } else {
     T_with_air_ingress_out = T_out;
     H_in_SCRUBBER = h_fumee(T_in, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     H_out_SCRUBBER = h_fumee(T_out, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
     Delta_H = H_in_SCRUBBER * (1 - Pth / 100) - H_out_SCRUBBER;
-    Q_eau_kg_h = Qeau_added_to_be_at_T(T_in, T_eau, T_out, Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2);
+    Q_eau_kg_h = Math.max(0, Qeau_added_to_be_at_T(T_in, T_eau, T_out, Pth, FG_IN.CO2, FG_IN.H2O, FG_IN.N2, FG_IN.O2));
   }
 
   // Output masses
@@ -206,7 +209,8 @@ const SCRUBBERFlueGasParameters = ({ innerData, currentLanguage = 'fr', onDataUp
             <input
               type="number"
               value={value}
-              onChange={(e) => handleChange(key, Number(e.target.value))}
+              placeholder={key === CLE_T_SORTIE ? T_IN.toFixed(1) : undefined}
+              onChange={(e) => handleChange(key, lireSaisie(key, e.target.value))}
               min={key === 'Volume of air ingress [Nm3/h]' ? 0 : undefined}
               max={key === 'Volume of air ingress [Nm3/h]' ? 10000 : undefined}
               step={key === 'Thermal losses [%]' ? 0.1 : 1}
@@ -219,6 +223,11 @@ const SCRUBBERFlueGasParameters = ({ innerData, currentLanguage = 'fr', onDataUp
             />
           </div>
         ))}
+        {T_saisie > T_IN && (
+          <div style={{ padding: 8, borderRadius: 4, fontSize: 13, backgroundColor: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' }}>
+            {t('SCR_sortie_limitee')} ({fmt(T_IN, 1)} °C)
+          </div>
+        )}
       </div>
 
       <h3>{t('Calculated parameters')}</h3>
