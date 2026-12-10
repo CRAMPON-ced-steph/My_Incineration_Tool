@@ -5,6 +5,7 @@ import { makeReportT } from '../../D_BILAN_Rapports/report_traduction';
 import { translations } from './REACTOR_traduction';
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
 import OpexRapport from '../../D_BILAN_Rapports/OpexRapport';
+import { lignesBilanCendres } from '../../C_Components/EvacuationCendres';
 const Section = ({ title, children }) => <div style={styles.section}><h2 style={styles.sectionTitle}>{title}</h2>{children}</div>;
 const SubSection = ({ title, children }) => <div style={styles.subSection}>{title && <h3 style={styles.subTitle}>{title}</h3>}{children}</div>;
 const KV = ({ label, value, unit = '' }) => <div style={styles.kvRow}><span style={styles.kvLabel}>{label}</span><span style={styles.kvValue}>{value}{unit ? <span style={styles.kvUnit}> {unit}</span> : null}</span></div>;
@@ -85,8 +86,7 @@ const REACTOR_Report = ({ innerData = {}, currentLanguage = 'fr', nodeId }) => {
         <SubSection title={t('rpt_gaz_sortie')}><PollutantTable masses={Poutput} /></SubSection>
         <div style={styles.twoCol}>
           <SubSection title={t('rpt_residus_calcules')}>
-            <KV label={t('rpt_cendres_lourdes_seches')} value={fmt(Residus.DryBottomAsh_kg_h)} />
-            <KV label={t('rpt_cendres_volantes')} value={fmt(Residus.FlyAsh_kg_h)} />
+            {lignesBilanCendres(Residus, currentLanguage).map(({ text, value }) => <KV key={text} label={text} value={value} />)}
           </SubSection>
           {reactifConsumption.length > 0 && <SubSection title={t('rpt_conso_reactifs')}>{reactifConsumption.map(({ label, value }) => <KV key={label} label={label} value={fmt(value, 3)} />)}</SubSection>}
         </div>

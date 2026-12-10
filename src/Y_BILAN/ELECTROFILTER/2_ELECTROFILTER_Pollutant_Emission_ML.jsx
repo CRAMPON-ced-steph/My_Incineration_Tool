@@ -8,6 +8,8 @@ import { translations } from './ELECTROFILTER_traduction';
 
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
 import { molarMasses } from '../../A_Transverse_fonction/constantes';
+import { bilanCendres, residusDepuisBilan, lireRendementCapture } from '../../A_Transverse_fonction/evacuation_residus';
+import { lignesBilanCendres } from '../../C_Components/EvacuationCendres';
 const FlueGasPollutantEmission = ({ innerData, nodeId, currentLanguage = 'fr' }) => {
   const languageCode = getLanguageCode(currentLanguage);
   
@@ -43,7 +45,6 @@ const FlueGasPollutantEmission = ({ innerData, nodeId, currentLanguage = 'fr' })
   }, [emissionsELECTROFILTER]);
 
   // Extraction des paramètres du state
-  const FlyAsh_g_Nm3 = emissionsELECTROFILTER['Fly ashes content [g/Nm3]'];
   const Bottom_Ash_Siccity = emissionsELECTROFILTER['siccity bottom ash [%]'];
   const O2ref = emissionsELECTROFILTER['O2 ref [%]'];
 
@@ -65,7 +66,6 @@ const FlueGasPollutantEmission = ({ innerData, nodeId, currentLanguage = 'fr' })
   const O2_amont = innerData?.O2_calcule; // % (RK/WHB/CO2) ou ratio 0-1 (FB/GF) -> normalisé en %
   const FG_O2_calcule = O2_amont > 0 ? (O2_amont <= 0.21 ? O2_amont * 100 : O2_amont) : 12;
   const masse_dechets = innerData?.masse || 10;
-  const Inert_kg_h = innerData?.Inertmass || 1;
 
   const masses_pollutant_input = innerData?.PollutantOutput || {
     SO2: 0,
@@ -138,7 +138,15 @@ const FlueGasPollutantEmission = ({ innerData, nodeId, currentLanguage = 'fr' })
   const mass_residus_HF = HF_reactif !== 'None' ? R2_HF * (mass_reactif_reel_HF - mass_reactif_st_HF) + R3_HF * mass_reduction_HF : 0;
   const mass_residus_tot = mass_residus_SOx + mass_residus_HCl + mass_residus_HF;
 
-  // Composition des polluants à la sortie
+  // Cendres : poussières captées (rendement de l'onglet Design) + résidus de réactifs
+  const cendres = bilanCendres({
+    poussieres_kg_h: masses_pollutant_input.DustFlyAsh,
+    rendement_pct: lireRendementCapture('ELECTROFILTER', nodeId),
+    residus_reactifs_kg_h: mass_residus_tot,
+    siccite_pct: Bottom_Ash_Siccity,
+  });
+
+  // Polluants en sortie
   const masses_pollutant_output = {
     HCl: (masses_pollutant_input.HCl || 0) - mass_reduction_HCl,
     HF: (masses_pollutant_input.HF || 0) - mass_reduction_HF,
@@ -147,7 +155,7 @@ const FlueGasPollutantEmission = ({ innerData, nodeId, currentLanguage = 'fr' })
     NOx: masses_pollutant_input.NOx || 0,
     CO2: masses_pollutant_input.CO2 || 0,
     NH3: masses_pollutant_input.NH3 || 0,
-    DustFlyAsh: masses_pollutant_input.DustFlyAsh || 0,
+    DustFlyAsh: cendres.restantes,
     Mercury: masses_pollutant_input.Mercury || 0,
     PCDDF: masses_pollutant_input.PCDDF || 0,
     Cd_Ti: masses_pollutant_input.Cd_Ti || 0,
@@ -156,19 +164,6 @@ const FlueGasPollutantEmission = ({ innerData, nodeId, currentLanguage = 'fr' })
 
   masses_pollutant_output.Cl = masses_pollutant_output.HCl * molarMasses.Cl / molarMasses.HCl;
   masses_pollutant_output.S = masses_pollutant_output.SO2 * molarMasses.S / molarMasses.SO2;
-
-  // Calcul des cendres
-  let DryBottomAsh_kg_h = 0;
-  let FlyAsh_kg_h = 0;
-  let WetBottomAsh_kg_h = 0;
-
-  if (Inert_kg_h !== 0) {
-    FlyAsh_kg_h = (FlyAsh_g_Nm3 * Debit_fumees_sec_Nm3_h) / 1000;
-    DryBottomAsh_kg_h = Inert_kg_h - FlyAsh_kg_h;
-  }
-
-  DryBottomAsh_kg_h = DryBottomAsh_kg_h + mass_residus_tot;
-  WetBottomAsh_kg_h = (Bottom_Ash_Siccity > 0) ? DryBottomAsh_kg_h / (Bottom_Ash_Siccity / 100) : 0;
 
   // Consommation de réactifs
   let conso_CaCO3_SOx = 0, conso_CaO_SOx = 0, conso_CaOH2wet_SOx = 0;
@@ -218,23 +213,16 @@ const FlueGasPollutantEmission = ({ innerData, nodeId, currentLanguage = 'fr' })
     NaOHCO3: Conso_NaOHCO3_kg,
   };
 
-  const Residus = {
-    DryBottomAsh_kg_h,
-    WetBottomAsh_kg_h,
-  };
+  const Residus = residusDepuisBilan(cendres);
 
   const elementsGeneric = [
     { text: t('Waste Flow [kg/h]'), value: fmt(masse_dechets, 2) },
     { text: t('Flue gas Flow Wet [Nm3/h]'), value: fmt(Debit_fumees_humide_Nm3_h, 0) },
     { text: t('Flue gas Flow Dry [Nm3/h]'), value: fmt(Debit_fumees_sec_Nm3_h, 0) },
     { text: t('O2 calculated [%]'), value: fmt(FG_O2_calcule, 2) },
-    { text: t('inert mass [kg/h]'), value: fmt(Inert_kg_h, 2) },
   ];
 
-  const residusCalculations = [
-    { text: t('Dry residus [kg/h]'), value: fmt(DryBottomAsh_kg_h, 2) },
-    { text: t('Wet residus [kg/h]'), value: fmt(WetBottomAsh_kg_h, 2) },
-  ];
+  const residusCalculations = lignesBilanCendres(Residus, currentLanguage);
 
   // Mise à jour des données internes
   if (innerData) {
@@ -282,7 +270,7 @@ const FlueGasPollutantEmission = ({ innerData, nodeId, currentLanguage = 'fr' })
 
         {/* Formulaire intégré des paramètres - similaire à BHF */}
         <div style={{ display: 'grid', gap: '12px', marginBottom: '20px' }}>
-          {['Fly ashes content [g/Nm3]', 'siccity bottom ash [%]', 'O2 ref [%]'].map((key) => (
+          {['siccity bottom ash [%]', 'O2 ref [%]'].map((key) => (
             <div
               key={key}
               style={{

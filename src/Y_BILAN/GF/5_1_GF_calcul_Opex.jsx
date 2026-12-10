@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
 
-const GFCalcOpex = ({ innerData, innerDataTick, setInnerData }) => {
+const GFCalcOpex = ({ innerData, innerDataTick, setInnerData, labelVentPrimaire = 'Ventilateur air primaire', labelVentSecondaire = 'Ventilateur air secondaire' }) => {
   const prevOutputRef = useRef({});
 
   const toSignificantFigures = (value, figures = 2) => {
@@ -14,15 +14,16 @@ const GFCalcOpex = ({ innerData, innerDataTick, setInnerData }) => {
 
     const conso_reactifs = innerData?.Conso_reactifs ?? {};
 
-    const consoElec1 = toSignificantFigures(innerData.Puissance_elec_ventilateur_kW);
-    const consoElec2 = toSignificantFigures(0);
+    // Ventilateurs d'air de combustion (onglet Voûte, ventilateurs_GF.js), sans arrondi
+    const consoElec1 = innerData.ventilateurs_GF?.primaire?.P_kW ?? 0;
+    const consoElec2 = innerData.ventilateurs_GF?.secondaire?.P_kW ?? 0;
     const consoElec3 = toSignificantFigures(0);
     const consoElec4 = toSignificantFigures(0);
     const consoElec5 = toSignificantFigures(0);
     const consoElec6 = toSignificantFigures(0);
 
-    const labelElec1 = 'Ventilateur';
-    const labelElec2 = '';
+    const labelElec1 = labelVentPrimaire;
+    const labelElec2 = labelVentSecondaire;
     const labelElec3 = '';
     const labelElec4 = '';
     const labelElec5 = '';
@@ -51,8 +52,11 @@ const GFCalcOpex = ({ innerData, innerDataTick, setInnerData }) => {
     const conso_gaz_Process_MW = toSignificantFigures(innerData.conso_gaz_Process_MW ?? 0);
     const conso_fuel_MW        = toSignificantFigures(innerData.conso_fuel_MW        ?? 0);
 
-    // Cendres du four : pas encore calculées → 0 (avant : 1 kg/h, 1 €/h et 1 kg CO2/h fictifs)
-    const conso_incineration_ash_kg_h = 0;
+    // Mâchefers humides évacués (onglet Polluant). Coût et CO2 : ligne « Évacuation des mâchefers »
+    // de l'onglet OPEX (opexTableau.js), au tarif « Incineration ash / clinker / residues ».
+    // Les cendres volantes partent avec les fumées : comptées par l'équipement qui les capte.
+    const Conso_machefers_kg = innerData.Residus?.WetBottomAsh_kg_h ?? 0;
+    const conso_incineration_ash_kg_h = Conso_machefers_kg;
     const conso_boiler_ash_kg_h = toSignificantFigures(0);
     const conso_fly_ash_kg_h = toSignificantFigures(0);
 
@@ -78,7 +82,7 @@ const GFCalcOpex = ({ innerData, innerDataTick, setInnerData }) => {
       Conso_NaOH_kg, Conso_NaOHCO3_kg, Conso_Ammonia_kg, Conso_NaBrCaBr2_kg, Conso_CAP_kg,
       cout_transport_total: 1,
       conso_gaz_H_MW, conso_gaz_L_MW, conso_gaz_Process_MW, conso_fuel_MW,
-      conso_incineration_ash_kg_h, conso_boiler_ash_kg_h, conso_fly_ash_kg_h,
+      Conso_machefers_kg, conso_incineration_ash_kg_h, conso_boiler_ash_kg_h, conso_fly_ash_kg_h,
       CO2_transport_incineratino_ash, CO2_transport_boiler_ash, CO2_transport_fly_ash, CO2_transport_reactifs,
       cout_transport_incineratino_ash, cout_transport_boiler_ash, cout_transport_fly_ash, cout_transport_reactifs,
     };
@@ -93,7 +97,11 @@ const GFCalcOpex = ({ innerData, innerDataTick, setInnerData }) => {
   }, [
     innerDataTick,
     setInnerData,
-    innerData?.Puissance_elec_ventilateur_kW,
+    labelVentPrimaire,
+    labelVentSecondaire,
+    innerData?.ventilateurs_GF?.primaire?.P_kW,
+    innerData?.ventilateurs_GF?.secondaire?.P_kW,
+    innerData?.Residus?.WetBottomAsh_kg_h,
     innerData?.Conso_EauPotable_m3,
     innerData?.Conso_EauRefroidissement_m3,
     innerData?.Conso_EauDemin_m3,
@@ -123,6 +131,8 @@ GFCalcOpex.propTypes = {
   innerData: PropTypes.object.isRequired,
   innerDataTick: PropTypes.number,
   setInnerData: PropTypes.func.isRequired,
+  labelVentPrimaire: PropTypes.string,
+  labelVentSecondaire: PropTypes.string,
 };
 
 export default GFCalcOpex;

@@ -142,6 +142,10 @@ const GFMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLan
             FlyAsh_kg_h: 0,
           },
           REFIDIS: innerDataRef.current['REFIDIS'] ?? 0,
+
+          // === VENTILATEURS D'AIR (depuis Voûte) ===
+          ventilateurs_GF: innerDataRef.current['ventilateurs_GF'] || null,
+
           Conso_reactifs: innerDataRef.current['Conso_reactifs'] || {},
 
           // === DONNÉES BOUE ===
@@ -280,6 +284,7 @@ const GFMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLan
       `airComposition_GF${suffix}`,
       `emissions2_GF${suffix}`,
       `opexDashboard_GF${suffix}`,
+      `ventilateurs_GF${suffix}`,
     ];
     keys.forEach((k) => {
       try {
@@ -378,6 +383,7 @@ const GFMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLan
         return (
           <DimensionnementTab
             innerData={innerDataRef.current}
+            setInnerData={setInnerDataForCalcOpex}
             innerDataTick={innerDataTick}
             currentLanguage={currentLanguage}
             nodeId={nodeId}
@@ -525,7 +531,8 @@ const GFMainPage = ({ nodeData, title, onSendData, onClose, onGoBack, currentLan
         innerData={innerDataRef.current}
         innerDataTick={innerDataTick}
         setInnerData={setInnerDataForCalcOpex}
-        nodeId={nodeId}
+        labelVentPrimaire={t('ventPrimaire')}
+        labelVentSecondaire={t('ventSecondaire')}
       />
 
       {/* ════════════════════════════════════════ CONTENT ════════════════════════════════════════ */}

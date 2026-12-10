@@ -8,7 +8,7 @@ import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './REACTOR_traduction';
 
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
-import { coutTransportResidus_h, rotationsCamion_an } from '../../A_Transverse_fonction/transport_residus';
+import EvacuationCendres, { lignesEvacuation } from '../../C_Components/EvacuationCendres';
 
 // ─── Composants UI au niveau module (références stables → pas de perte de focus) ───
 const Section = ({ title, children }) => (
@@ -76,12 +76,6 @@ const REACTORDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
 
   const opexData = getOpexData() || {};
   const {
-    truck15TCO2 = 0.5,
-    truck15TPrice = 2,
-    truck20TCO2 = 0.6,
-    truck20TPrice = 2.5,
-    truck25TCO2 = 0.7,
-    truck25TPrice = 3,
     powerRatio = 0.1,
   } = opexData;
 
@@ -118,10 +112,6 @@ const REACTORDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
   });
 
   // Ash evacuation
-  const [evacuation_REACTOR_ash, setEvacuation_REACTOR_ash] = useState({
-    'Truck Type': getInitialValue('Type_camion', '15t'),
-    'Distance [km]': getInitialValue('Distance_transport', 50),
-  });
 
   // Pressure loss calculations
   const P_in_mmCE = innerData?.P_OUT_mmce || PDC_calcul['Pression aéraulique [mmCE]'];
@@ -182,40 +172,9 @@ const REACTORDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
   const conso_air_co_Nm3_h = air_comprime_par_cycle * nombre_cycle_nb + (reactorResults.reactorAirConsumption || 0);
   const Conso_elec_air_co_kW = conso_air_co_Nm3_h * powerRatio;
 
-  // Ash evacuation
-  const residus_a_evacuer = innerData?.Residus || {
-    DryBottomAsh_kg_h: 0,
-    WetBottomAsh_kg_h: 0,
-  };
-
-  const type_camion = evacuation_REACTOR_ash['Truck Type'];
-  const distance_km = evacuation_REACTOR_ash['Distance [km]'];
-  const cendres_kg_h = residus_a_evacuer.WetBottomAsh_kg_h;
-
-  let CO2_transport_kg_km;
-  let cout_transport_euro_km;
-
-  switch (type_camion) {
-    case '15t':
-      CO2_transport_kg_km = truck15TCO2;
-      cout_transport_euro_km = truck15TPrice;
-      break;
-    case '20t':
-      CO2_transport_kg_km = truck20TCO2;
-      cout_transport_euro_km = truck20TPrice;
-      break;
-    case '25t':
-      CO2_transport_kg_km = truck25TCO2;
-      cout_transport_euro_km = truck25TPrice;
-      break;
-    default:
-      CO2_transport_kg_km = truck15TCO2;
-      cout_transport_euro_km = truck15TPrice;
-  }
-
-  let CO2_transport_total = CO2_transport_kg_km * distance_km * (cendres_kg_h / 1000);
-  // Coût : rotations de camion (débit / charge utile) × aller-retour × distance × prix €/km
-  let cout_transport_total = coutTransportResidus_h(cendres_kg_h, distance_km, cout_transport_euro_km, type_camion);
+  // Résidus de réactifs évacués (onglet Polluants), humides.
+  // Coût et CO2 : onglet OPEX, au tarif « Fly ashes disposal » du panneau OPEX.
+  const cendres_kg_h = innerData?.Residus?.WetBottomAsh_kg_h || 0;
 
   // Generic table elements
   const elementsGeneric = [
@@ -225,10 +184,7 @@ const REACTORDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
     { text: t('Residence Time [s]'), value: fmt(reactorResults.residenceTime, 1) },
     { text: t('Compressed Air Consumption [Nm3/h]'), value: fmt(conso_air_co_Nm3_h, 2) },
     { text: t('Compressed Air Pressure [Bar]'), value: fmt(pression_air_comprime_bar, 1) },
-    { text: t('Residues [kg/h]'), value: fmt(cendres_kg_h, 2) },
-    { text: t('CO2 Transport [kg/h]'), value: fmt(CO2_transport_total, 2) },
-    { text: t('Cost Transport [€/h]'), value: fmt(cout_transport_total, 2) },
-    { text: t('Truck trips [nb/yr]'), value: fmt(rotationsCamion_an(cendres_kg_h, type_camion), 1) },
+    ...lignesEvacuation(cendres_kg_h, currentLanguage, true),
   ];
 
   // Event handlers
@@ -254,11 +210,6 @@ const REACTORDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
       setConso_air_comprime((prev) => ({
         ...prev,
         [name]: value,
-      }));
-    } else if (name in evacuation_REACTOR_ash) {
-      setEvacuation_REACTOR_ash((prev) => ({
-        ...prev,
-        [name]: typeof value === 'string' ? value : numericValue,
       }));
     }
   };
@@ -303,9 +254,10 @@ const REACTORDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
         Conso_CaOH2_wet_kg: toSignificantFigures(consommation_reactifs.CaOH2wet),
         Conso_NaOH_kg: toSignificantFigures(consommation_reactifs.NaOH),
         Conso_NaOHCO3_kg: toSignificantFigures(consommation_reactifs.NaOHCO3),
-        conso_fly_ash_kg_h: toSignificantFigures(cendres_kg_h),
-        CO2_transport_fly_ash: toSignificantFigures(CO2_transport_total),
-        cout_transport_fly_ash: toSignificantFigures(cout_transport_total),
+        conso_fly_ash_kg_h: cendres_kg_h,
+        // Transport compris dans le tarif d'évacuation (ligne « cendres volantes et résidus » de l'OPEX)
+        CO2_transport_fly_ash: 0,
+        cout_transport_fly_ash: 0,
         reactorVolume: reactorResults.reactorVolume,
         reactorDiameter: reactorResults.diameter,
         reactorHeight: reactorResults.height,
@@ -322,8 +274,6 @@ const REACTORDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
     reactorResults,
     conso_air_co_Nm3_h,
     pression_air_comprime_bar,
-    cout_transport_total,
-    CO2_transport_total,
     cendres_kg_h,
     P_out_mmCE,
     consommation_reactifs,
@@ -409,21 +359,7 @@ const REACTORDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
       {/* 5. Ash Evacuation */}
       <Section title={t('Ash Evacuation')}>
         <div style={{ flex: 1 }}>
-          <ParameterInput label="Truck Type" value={type_camion}
-            onChange={(v) => handleChange('Truck Type', v)}
-            options={['15t', '20t', '25t']} t={t} />
-          <ParameterInput label="Distance [km]" value={distance_km}
-            onChange={(v) => handleChange('Distance [km]', v)} t={t} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <TableGeneric elements={[
-            { text: t('Residues [kg/h]'), value: fmt(cendres_kg_h, 2) },
-            { text: t('Truck Type'), value: type_camion },
-            { text: t('Distance [km]'), value: fmt(distance_km, 0) },
-            { text: t('CO2 Transport [kg/h]'), value: fmt(CO2_transport_total, 2) },
-            { text: t('Cost Transport [€/h]'), value: fmt(cout_transport_total, 2) },
-            { text: t('Truck trips [nb/yr]'), value: fmt(rotationsCamion_an(cendres_kg_h, type_camion), 1) },
-          ]} />
+          <EvacuationCendres debit_kg_h={cendres_kg_h} currentLanguage={currentLanguage} />
         </div>
       </Section>
 
@@ -438,7 +374,6 @@ const REACTORDesign = ({ innerData, setInnerData, currentLanguage = 'fr' }) => {
           <p><strong>{t('Compressed Air Pressure [Bar]')}:</strong> {pression_air_comprime_bar} Bar</p>
           <p><strong>{t('Air Consumption [Nm3/h]')}:</strong> {fmt(conso_air_co_Nm3_h, 2)} Nm³/h</p>
           <p><strong>{t('Electric Consumption [kW]')}:</strong> {fmt(Conso_elec_air_co_kW, 2)} kW</p>
-          <p><strong>{t('Truck Type')}:</strong> {type_camion}</p>
         </div>
         <h4>{t('Detailed Calculated Parameters')}</h4>
         <TableGeneric elements={elementsGeneric} />

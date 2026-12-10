@@ -5,6 +5,7 @@ import { makeReportT } from '../../D_BILAN_Rapports/report_traduction';
 import { translations } from './BHF_traduction';
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
 import OpexRapport from '../../D_BILAN_Rapports/OpexRapport';
+import { lignesBilanCendres } from '../../C_Components/EvacuationCendres';
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -187,9 +188,7 @@ const BHF_Report = ({ innerData = {}, currentLanguage = 'fr', nodeId }) => {
         </SubSection>
         <div style={styles.twoCol}>
           <SubSection title={t('Résidus calculés')}>
-            <KV label={t('Cendres lourdes sèches [kg/h]')} value={fmt(Residus.DryBottomAsh_kg_h)} />
-            <KV label={t('Cendres lourdes humides [kg/h]')} value={fmt(Residus.WetBottomAsh_kg_h)} />
-            <KV label={t('Cendres volantes [kg/h]')} value={fmt(Residus.FlyAsh_kg_h)} />
+            {lignesBilanCendres(Residus, currentLanguage).map(({ text, value }) => <KV key={text} label={text} value={value} />)}
           </SubSection>
           {reactifConsumption.length > 0 && (
             <SubSection title={t('Consommation réactifs')}>

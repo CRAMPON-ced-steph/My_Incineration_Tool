@@ -34,6 +34,8 @@ export const translations = {
     ammonia: 'Ammoniaque',
     sandMakeup: "Sable d'appoint",
     bedPurgeDisposal: "Évacuation de la purge du lit",
+    bottomAshDisposal: "Évacuation des mâchefers",
+    flyAshDisposal: "Évacuation des cendres volantes et résidus",
     
     // Énergies
     gasH: 'Gaz H',
@@ -133,6 +135,8 @@ export const translations = {
     ammonia: 'Ammonia',
     sandMakeup: "Make-up sand",
     bedPurgeDisposal: "Bed purge disposal",
+    bottomAshDisposal: "Bottom ash disposal",
+    flyAshDisposal: "Fly ash and residue disposal",
     
     // Energy
     gasH: 'Gas H',
@@ -232,6 +236,8 @@ export const translations = {
     ammonia: 'Ammoniak',
     sandMakeup: "Nachfüllsand",
     bedPurgeDisposal: "Entsorgung des Bettabzugs",
+    bottomAshDisposal: "Entsorgung der Rostasche",
+    flyAshDisposal: "Entsorgung von Flugasche und Rückständen",
     
     // Energie
     gasH: 'Gas H',
@@ -331,6 +337,8 @@ export const translations = {
     ammonia: 'Amoníaco',
     sandMakeup: "Arena de aporte",
     bedPurgeDisposal: "Evacuación de la purga del lecho",
+    bottomAshDisposal: "Evacuación de las escorias",
+    flyAshDisposal: "Evacuación de cenizas volantes y residuos",
     
     // Energía
     gasH: 'Gas H',
@@ -430,6 +438,8 @@ export const translations = {
     ammonia: 'Ammoniaca',
     sandMakeup: "Sabbia di reintegro",
     bedPurgeDisposal: "Smaltimento dello spurgo del letto",
+    bottomAshDisposal: "Smaltimento delle scorie",
+    flyAshDisposal: "Smaltimento di ceneri volanti e residui",
     
     // Energia
     gasH: 'Gas H',
@@ -529,6 +539,8 @@ export const translations = {
     ammonia: 'Amônia',
     sandMakeup: "Areia de reposição",
     bedPurgeDisposal: "Evacuação da purga do leito",
+    bottomAshDisposal: "Evacuação das escórias",
+    flyAshDisposal: "Evacuação de cinzas volantes e resíduos",
     
     // Energia
     gasH: 'Gás H',
@@ -628,6 +640,8 @@ export const translations = {
     ammonia: 'Аммиак',
     sandMakeup: "Песок для подпитки",
     bedPurgeDisposal: "Вывоз продувки слоя",
+    bottomAshDisposal: "Вывоз шлака",
+    flyAshDisposal: "Вывоз летучей золы и остатков",
     
     // Энергия
     gasH: 'Газ H',
@@ -727,6 +741,8 @@ export const translations = {
     ammonia: '氨',
     sandMakeup: "补充砂",
     bedPurgeDisposal: "排床物处置",
+    bottomAshDisposal: "炉渣处置",
+    flyAshDisposal: "飞灰及残渣处置",
     
     // 能源
     gasH: '燃气 H',
@@ -826,6 +842,8 @@ export const translations = {
     ammonia: 'アンモニア',
     sandMakeup: "補給砂",
     bedPurgeDisposal: "床抜き物の処分",
+    bottomAshDisposal: "主灰の処分",
+    flyAshDisposal: "飛灰・残渣の処分",
     
     // エネルギー
     gasH: 'ガス H',
@@ -925,6 +943,8 @@ export const translations = {
     ammonia: 'أمونيا',
     sandMakeup: "رمل التعويض",
     bedPurgeDisposal: "التخلص من تصريف الطبقة",
+    bottomAshDisposal: "التخلص من رماد القاع",
+    flyAshDisposal: "التخلص من الرماد المتطاير والبقايا",
     
     // الطاقة
     gasH: 'غاز H',

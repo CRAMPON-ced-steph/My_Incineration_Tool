@@ -7,7 +7,8 @@ import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './ELECTROFILTER_traduction';
 
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
-import { coutTransportResidus_h, rotationsCamion_an } from '../../A_Transverse_fonction/transport_residus';
+import EvacuationCendres, { lignesEvacuation } from '../../C_Components/EvacuationCendres';
+import { lireRendementCapture, ecrireRendementCapture } from '../../A_Transverse_fonction/evacuation_residus';
 
 const EFDesignCtx = React.createContext((k) => k);
 
@@ -58,7 +59,7 @@ const ParameterInput = ({ translationKey, value, onChange, options = null }) => 
   );
 };
 
-const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 'fr' }) => {
+const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 'fr', nodeId }) => {
   const languageCode = getLanguageCode(currentLanguage);
   
   // t stable : une fonction recréée à chaque rendu relançait l'effet d'écriture en boucle.
@@ -75,12 +76,6 @@ const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 
   // Récupération sécurisée des données OPEX
   const opexData = getOpexData() || {};
   const { 
-    truck15TCO2 = 0.5, 
-    truck15TPrice = 2, 
-    truck20TCO2 = 0.6, 
-    truck20TPrice = 2.5, 
-    truck25TCO2 = 0.7, 
-    truck25TPrice = 3, 
     powerRatio = 0.1, 
   } = opexData;
 
@@ -103,12 +98,14 @@ const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 
 
   // Paramètres du dimensionnement de l'électrofiltre
   const [parametres, setParametres] = useState({
-    'Rendement de capture [%]': getInitialValue('Rendement_capture', 99.9),
+    'Rendement de capture [%]': lireRendementCapture('ELECTROFILTER', nodeId),
     'Vitesse de migration [m/s]': getInitialValue('Vitesse_migration', 20),
     'PDC électrofiltre [mmCE]': getInitialValue('PDC_electrofiltre', 30),
   });
 
   const Rdt_capture = parametres['Rendement de capture [%]'];
+  // Lu par l'onglet Polluants (poussières captées et restantes) ; gardé par nœud
+  useEffect(() => { ecrireRendementCapture('ELECTROFILTER', nodeId, Rdt_capture); }, [Rdt_capture, nodeId]);
   const Vitesse_migration = parametres['Vitesse de migration [m/s]'];
   const PDC = parametres['PDC électrofiltre [mmCE]'];
   const Qv_Nm3_h = innerData?.FG_humide_tot || 10000;
@@ -141,43 +138,9 @@ const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 
   const conso_air_co_Nm3_h = air_comprime_par_cycle * nombre_cycle_nb;
   const Conso_elec_air_co_kW = conso_air_co_Nm3_h * powerRatio;
 
-  // Évacuation des résidus
-  const [evacuation_electrofiltre_ash, setEvacuation_electrofiltre_ash] = useState({
-    'Type de camion': getInitialValue('Type_camion', '15t'),
-    'Distance [km]': getInitialValue('Distance_transport', 50),
-  });
-
-  const residus_a_evacuer = innerData?.Residus || {
-    DryBottomAsh_kg_h: 0,
-    WetBottomAsh_kg_h: 0,
-  };
-
-  const type_camion = evacuation_electrofiltre_ash['Type de camion'];
-  const distance_km = evacuation_electrofiltre_ash['Distance [km]'];
-  const cendres_kg_h = residus_a_evacuer.WetBottomAsh_kg_h;
-
-  let CO2_transport_kg_km, cout_transport_euro_km;
-  switch(type_camion) {
-    case '15t': 
-      CO2_transport_kg_km = truck15TCO2; 
-      cout_transport_euro_km = truck15TPrice; 
-      break;
-    case '20t': 
-      CO2_transport_kg_km = truck20TCO2; 
-      cout_transport_euro_km = truck20TPrice; 
-      break;
-    case '25t': 
-      CO2_transport_kg_km = truck25TCO2; 
-      cout_transport_euro_km = truck25TPrice; 
-      break;
-    default: 
-      CO2_transport_kg_km = truck15TCO2; 
-      cout_transport_euro_km = truck15TPrice;
-  }
-
-  let CO2_transport_total = CO2_transport_kg_km * distance_km * (cendres_kg_h / 1000);
-  // Coût : rotations de camion (débit / charge utile) × aller-retour × distance × prix €/km
-  let cout_transport_total = coutTransportResidus_h(cendres_kg_h, distance_km, cout_transport_euro_km, type_camion);
+  // Résidus évacués (onglet Polluants) : poussières captées + résidus de réactifs, humides.
+  // Coût et CO2 : onglet OPEX, au tarif « Fly ashes disposal » du panneau OPEX.
+  const cendres_kg_h = innerData?.Residus?.WetBottomAsh_kg_h || 0;
 
   // Fonction pour gérer les changements de paramètres
   const handleParametresChange = (name, value) => {
@@ -207,11 +170,6 @@ const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 
       setEstimation_conso_Electrofiltre(prev => ({ ...prev, [name]: numericValue }));
     } else if (name in conso_air_comprime) {
       setConso_air_comprime(prev => ({ ...prev, [name]: value }));
-    } else if (name in evacuation_electrofiltre_ash) {
-      setEvacuation_electrofiltre_ash(prev => ({
-        ...prev,
-        [name]: typeof value === 'string' ? value : numericValue,
-      }));
     }
   };
 
@@ -221,10 +179,7 @@ const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 
     { text: t('Nombre de plaques [Nb]'), value: nombrePlaques },
     { text: t('Consommation air comprimé [Nm3/h]'), value: fmt(conso_air_co_Nm3_h, 2) },
     { text: t('Pression air comprimé [Bar]'), value: fmt(pression_air_comprime_bar, 1) },
-    { text: t('Residus électrofiltre [kg/h]'), value: fmt(cendres_kg_h, 2) },
-    { text: t('CO2 transport [kg/h]'), value: fmt(CO2_transport_total, 2) },
-    { text: t('Coût transport [€/h]'), value: fmt(cout_transport_total, 2) },
-    { text: t('Rotations de camion [nb/an]'), value: fmt(rotationsCamion_an(cendres_kg_h, type_camion), 1) },
+    ...lignesEvacuation(cendres_kg_h, currentLanguage, true),
   ];
 
   // Réactifs calculés dans l'onglet Polluants (injection sèche en amont du filtre)
@@ -258,10 +213,10 @@ const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 
     conso_incineration_ash_kg_h: 0, conso_boiler_ash_kg_h: 0,
     conso_fly_ash_kg_h: cendres_kg_h,
     CO2_transport_incineratino_ash: 0, CO2_transport_boiler_ash: 0,
-    CO2_transport_fly_ash: CO2_transport_total,
+    CO2_transport_fly_ash: 0, // transport compris dans le tarif d'évacuation (ligne « cendres volantes et résidus »)
     CO2_transport_reactifs: 0,
     cout_transport_incineratino_ash: 0, cout_transport_boiler_ash: 0,
-    cout_transport_fly_ash: cout_transport_total,
+    cout_transport_fly_ash: 0,
     cout_transport_reactifs: 0,
     ESP_design: {
       surface_plaques_m2: surfacePlaques,
@@ -269,15 +224,13 @@ const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 
       nombre_champs: nombreChamps,
       rendement_capture_pct: Rdt_capture,
       vitesse_migration: Vitesse_migration,
-      type_camion,
-      distance_km,
     },
   }), [
     P_out_mmCE, conso_elec_champs_kW, conso_vis_transport_kW, conso_elec_marteau_debatissage_kW,
     Conso_elec_air_co_kW, conso_air_co_Nm3_h, pression_air_comprime_bar, reactifs.CaCO3, reactifs.CaO,
     reactifs.CaOH2dry, reactifs.CaOH2wet, reactifs.NaOH, reactifs.NaOHCO3, cendres_kg_h,
-    CO2_transport_total, cout_transport_total, surfacePlaques, nombrePlaques, nombreChamps,
-    Rdt_capture, Vitesse_migration, type_camion, distance_km, t,
+    surfacePlaques, nombrePlaques, nombreChamps,
+    Rdt_capture, Vitesse_migration, t,
   ]);
 
   const lastSync = useRef('');
@@ -385,28 +338,8 @@ const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 
       </Section>
 
       {/* Évacuation résidus */}
-      <Section 
-        title="Évacuation des résidus électrofiltre"
-        results={[
-          { text: t('Residus électrofiltre [kg/h]'), value: fmt(cendres_kg_h, 2) },
-          { text: t('Type de camion'), value: type_camion },
-          { text: t('Distance [km]'), value: fmt(distance_km, 0) },
-          { text: t('CO2 transport [kg/h]'), value: fmt(CO2_transport_total, 2) },
-          { text: t('Coût transport [€/h]'), value: fmt(cout_transport_total, 2) },
-    { text: t('Rotations de camion [nb/an]'), value: fmt(rotationsCamion_an(cendres_kg_h, type_camion), 1) },
-        ]}
-      >
-        <ParameterInput 
-          translationKey="Type de camion" 
-          value={type_camion} 
-          onChange={(v) => handleParametresChange('Type de camion', v)}
-          options={['15t', '20t', '25t']} 
-        />
-        <ParameterInput 
-          translationKey="Distance [km]" 
-          value={distance_km} 
-          onChange={(v) => handleParametresChange('Distance [km]', v)} 
-        />
+      <Section title="Évacuation des résidus électrofiltre">
+        <EvacuationCendres debit_kg_h={cendres_kg_h} currentLanguage={currentLanguage} />
       </Section>
 
       {/* Résumé */}
@@ -420,7 +353,6 @@ const ELECTROFILTER_Design = ({ innerData = {}, setInnerData, currentLanguage = 
           <p><strong>{t('Pression air comprimé [Bar]')}:</strong> {pression_air_comprime_bar} Bar</p>
           <p><strong>{t('Consommation air comprimé [Nm3/h]')}:</strong> {fmt(conso_air_co_Nm3_h, 2)} Nm³/h</p>
           <p><strong>{t('Residus électrofiltre [kg/h]')}:</strong> {fmt(cendres_kg_h, 2)} kg/h</p>
-          <p><strong>{t('Type de camion')}:</strong> {type_camion}</p>
         </div>
         <h4>{t('Paramètres calculés détaillés')}</h4>
         <TableGeneric elements={elementsGeneric} />

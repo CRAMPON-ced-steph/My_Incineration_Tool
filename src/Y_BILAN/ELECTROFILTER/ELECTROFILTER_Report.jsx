@@ -5,6 +5,7 @@ import { makeReportT } from '../../D_BILAN_Rapports/report_traduction';
 import { translations } from './ELECTROFILTER_traduction';
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
 import OpexRapport from '../../D_BILAN_Rapports/OpexRapport';
+import { lignesBilanCendres, lignesEvacuation } from '../../C_Components/EvacuationCendres';
 const Section = ({ title, children }) => <div style={styles.section}><h2 style={styles.sectionTitle}>{title}</h2>{children}</div>;
 const SubSection = ({ title, children }) => <div style={styles.subSection}>{title && <h3 style={styles.subTitle}>{title}</h3>}{children}</div>;
 const KV = ({ label, value, unit = '' }) => <div style={styles.kvRow}><span style={styles.kvLabel}>{label}</span><span style={styles.kvValue}>{value}{unit ? <span style={styles.kvUnit}> {unit}</span> : null}</span></div>;
@@ -81,8 +82,7 @@ const ELECTROFILTER_Report = ({ innerData = {}, currentLanguage = 'fr', nodeId }
         <SubSection title={t('Gaz en entrée [kg/h]')}><PollutantTable masses={PInput} /></SubSection>
         <SubSection title={t('Gaz en sortie [kg/h]')}><PollutantTable masses={Poutput} /></SubSection>
         <SubSection title={t('Résidus calculés')}>
-          <KV label={t('Cendres lourdes sèches [kg/h]')} value={fmt(Residus.DryBottomAsh_kg_h)} />
-          <KV label={t('Cendres lourdes humides [kg/h]')} value={fmt(Residus.WetBottomAsh_kg_h)} />
+          {lignesBilanCendres(Residus, currentLanguage).map(({ text, value }) => <KV key={text} label={text} value={value} />)}
         </SubSection>
       </Section>
 
@@ -115,11 +115,7 @@ const ELECTROFILTER_Report = ({ innerData = {}, currentLanguage = 'fr', nodeId }
               </SubSection>
             )}
             <SubSection title={t('Évacuation des résidus')}>
-              <KV label={t('Residus électrofiltre [kg/h]')} value={fmt(innerData.conso_fly_ash_kg_h, 2)} />
-              <KV label={t('Type de camion')} value={ESP.type_camion || '—'} />
-              <KV label={t('Distance [km]')} value={fmt(ESP.distance_km, 0)} />
-              <KV label={t('CO2 transport [kg/h]')} value={fmt(innerData.CO2_transport_fly_ash, 2)} />
-              <KV label={t('Coût transport [€/h]')} value={fmt(innerData.cout_transport_fly_ash, 2)} />
+              {lignesEvacuation(innerData.conso_fly_ash_kg_h, currentLanguage).map(({ text, value }) => <KV key={text} label={text} value={value} />)}
             </SubSection>
           </div>
         </div>

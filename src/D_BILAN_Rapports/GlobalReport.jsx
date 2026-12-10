@@ -2,7 +2,8 @@ import React, { useRef, useState } from 'react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { getOpexData } from '../A_Transverse_fonction/opexDataService';
-import { opexDuNoeud, typeOpexDuLabel, valeurLigne, totalLignesManuelles } from '../G_Graphiques/Dashboard/opexTableau';
+import { opexDuNoeud, typeOpexDuLabel, valeurLigne, totalLignesManuelles, lireNombre } from '../G_Graphiques/Dashboard/opexTableau';
+import { translations as opexTranslations } from '../G_Graphiques/Dashboard/OpexDashboard_traduction';
 
 import RK_Report from '../Y_BILAN/RK/RK_Report';
 import GF_Report from '../Y_BILAN/GF/GF_Report';
@@ -88,7 +89,12 @@ const buildProcessLines = (allNodes, edges) => {
   return Object.values(groups).sort((a, b) => (topoRank[a[0]?.id] || 0) - (topoRank[b[0]?.id] || 0));
 };
 
-const getLineName = (line, idx, tr) => line[0]?.data?.lineName || `${tr ? tr('line') : 'Ligne'} ${idx + 1}`;
+// Le nom saisi dans « 🏷 Line Name » est enregistré sur le four de la ligne (à défaut, sur son premier nœud)
+const FOURS = ['RK+SCC', 'GF', 'FB'];
+const getLineName = (line, idx, tr) =>
+  line.find((n) => FOURS.includes(n.data?.label))?.data?.lineName
+  || line[0]?.data?.lineName
+  || `${tr ? tr('line') : 'Ligne'} ${idx + 1}`;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -98,45 +104,67 @@ import { getLanguageCode } from '../F_Gestion_Langues/Fonction_Traduction';
 
 // ─── OPEX Summary Section ─────────────────────────────────────────────────────
 
-const OpexSummarySection = ({ nodes, tr }) => {
+// `nodes` : nœuds d'une ligne de process, ou de toutes les lignes pour le total.
+// `titre`, `detail` (chaîne des équipements) et `couleur` repèrent la ligne.
+const OpexSummarySection = ({ nodes, tr, currentLanguage, titre, detail, couleur }) => {
   const { purchaseElectricityPrice, availability, currency } = getOpexData();
+  const languageCode = getLanguageCode(currentLanguage);
+  const tOpex = (key) => opexTranslations[languageCode]?.[key] || opexTranslations.fr?.[key] || key;
 
   // Somme, nœud par nœud, des tableaux de coût de l'onglet OPEX (mêmes valeurs
   // que la section OPEX de chaque rapport d'équipement).
-  const somme = { elec: 0, gaz: 0, air: 0, eau: 0, reactifs: 0, transport: 0, autres: 0 };
+  const somme = { elec: 0, gaz: 0, air: 0, eau: 0, reactifs: 0, transport: 0, sable: 0, purge: 0, machefers: 0, volantes: 0, autres: 0 };
+  const recettes = new Map(); // libellé → €/h (énergie vendue par les chaudières)
   nodes.forEach((n) => {
     const type = typeOpexDuLabel(n.data?.label);
     if (!type) return;
-    const opex = opexDuNoeud(n.data?.result || {}, type, n.id);
+    const opex = opexDuNoeud(n.data?.result || {}, type, n.id, tOpex);
     somme.elec += valeurLigne(opex, 'cout', 'row1');
     somme.gaz += valeurLigne(opex, 'cout', 'row2');
     somme.air += valeurLigne(opex, 'cout', 'row3');
     somme.eau += valeurLigne(opex, 'cout', 'row4');
     somme.reactifs += valeurLigne(opex, 'cout', 'row5');
     somme.transport += valeurLigne(opex, 'cout', 'row6') + valeurLigne(opex, 'cout', 'row7');
+    // Lit fluidisé seulement : sable d'appoint (row9) et évacuation de la purge du lit (row8)
+    somme.sable += valeurLigne(opex, 'cout', 'row9');
+    somme.purge += valeurLigne(opex, 'cout', 'row8');
+    // Four à grille seulement : évacuation des mâchefers (row10)
+    somme.machefers += valeurLigne(opex, 'cout', 'row10');
+    // Filtre à manches, électrofiltre, réacteur : cendres volantes et résidus (row11)
+    somme.volantes += valeurLigne(opex, 'cout', 'row11');
     somme.autres += totalLignesManuelles(opex, 'cout');
+    (opex.tables.recettes || []).forEach((r) => {
+      const v = lireNombre(r.value);
+      if (v !== 0) recettes.set(r.label, (recettes.get(r.label) || 0) + v);
+    });
   });
 
   const total_h  = Object.values(somme).reduce((s, v) => s + v, 0);
   const total_an = total_h * (availability || 8760);
   const curr     = currency || '€';
+  const recettes_h = [...recettes.values()].reduce((s, v) => s + v, 0);
 
   const rows = [
-    { label: tr('electricity'),       hourly: somme.elec,      bg: '#edf4ff' },
-    { label: tr('compressedAir'),     hourly: somme.air,       bg: '#fff'    },
-    { label: tr('water'),             hourly: somme.eau,       bg: '#edf4ff' },
-    { label: tr('chemicalReagents'),  hourly: somme.reactifs,  bg: '#fff'    },
-    { label: tr('gasFuel'),           hourly: somme.gaz,       bg: '#edf4ff' },
-    { label: tr('transportResidues'), hourly: somme.transport, bg: '#fff'    },
-    ...(somme.autres !== 0 ? [{ label: tr('otherCostsAdded'), hourly: somme.autres, bg: '#edf4ff' }] : []),
+    { label: tr('electricity'),       hourly: somme.elec },
+    { label: tr('compressedAir'),     hourly: somme.air },
+    { label: tr('water'),             hourly: somme.eau },
+    { label: tr('chemicalReagents'),  hourly: somme.reactifs },
+    { label: tr('gasFuel'),           hourly: somme.gaz },
+    { label: tr('transportResidues'), hourly: somme.transport },
+    ...(somme.sable !== 0 ? [{ label: tOpex('sandMakeup'), hourly: somme.sable }] : []),
+    ...(somme.purge !== 0 ? [{ label: tOpex('bedPurgeDisposal'), hourly: somme.purge }] : []),
+    ...(somme.machefers !== 0 ? [{ label: tOpex('bottomAshDisposal'), hourly: somme.machefers }] : []),
+    ...(somme.volantes !== 0 ? [{ label: tOpex('flyAshDisposal'), hourly: somme.volantes }] : []),
+    ...(somme.autres !== 0 ? [{ label: tr('otherCostsAdded'), hourly: somme.autres }] : []),
   ];
 
   return (
     <div style={opexStyles.wrapper}>
       {/* Section header */}
-      <div style={opexStyles.header}>
+      <div style={{ ...opexStyles.header, ...(couleur ? { background: couleur.sep, borderLeft: `5px solid ${couleur.border}` } : {}) }}>
         <span style={opexStyles.headerIcon}>📊</span>
-        <span style={opexStyles.headerTitle}>{tr('opexSummaryTitle')}</span>
+        <span style={opexStyles.headerTitle}>{titre || tr('opexSummaryTitle')}</span>
+        {detail && <span style={opexStyles.headerDetail}>{detail}</span>}
       </div>
 
       <div style={opexStyles.body}>
@@ -154,7 +182,7 @@ const OpexSummarySection = ({ nodes, tr }) => {
             {rows.map((row, i) => {
               const pct = total_h > 0 ? (row.hourly / total_h) * 100 : 0;
               return (
-                <tr key={i} style={{ background: row.bg }}>
+                <tr key={i} style={{ background: i % 2 ? '#fff' : '#edf4ff' }}>
                   <td style={opexStyles.tdLabel}>{row.label}</td>
                   <td style={opexStyles.tdNum}>{fmt2(row.hourly)}</td>
                   <td style={opexStyles.tdNum}>{fmtInt(row.hourly * (availability || 8760))}</td>
@@ -174,6 +202,23 @@ const OpexSummarySection = ({ nodes, tr }) => {
               <td style={{ ...opexStyles.tdNum, color: '#fff', fontWeight: 'bold' }}>{fmtInt(total_an)}</td>
               <td style={{ ...opexStyles.tdNum, color: '#fff', fontWeight: 'bold' }}>100%</td>
             </tr>
+            {/* Énergie vendue (chaudière) et coût net — seulement s'il y a des recettes */}
+            {[...recettes].map(([label, v]) => (
+              <tr key={label} style={{ background: '#e8f8f5' }}>
+                <td style={{ ...opexStyles.tdLabel, color: '#0e6655' }}>{label}</td>
+                <td style={{ ...opexStyles.tdNum, color: '#0e6655' }}>−{fmt2(v)}</td>
+                <td style={{ ...opexStyles.tdNum, color: '#0e6655' }}>−{fmtInt(v * (availability || 8760))}</td>
+                <td style={opexStyles.tdPct} />
+              </tr>
+            ))}
+            {recettes.size > 0 && (
+              <tr style={{ background: '#0e6655' }}>
+                <td style={{ ...opexStyles.tdLabel, color: '#fff', fontWeight: 'bold' }}>{tOpex('netCost')}</td>
+                <td style={{ ...opexStyles.tdNum, color: '#fff', fontWeight: 'bold' }}>{fmt2(total_h - recettes_h)}</td>
+                <td style={{ ...opexStyles.tdNum, color: '#fff', fontWeight: 'bold' }}>{fmtInt((total_h - recettes_h) * (availability || 8760))}</td>
+                <td style={opexStyles.tdPct} />
+              </tr>
+            )}
           </tbody>
         </table>
 
@@ -200,6 +245,8 @@ const opexStyles = {
   },
   headerIcon: { fontSize: 20 },
   headerTitle: { fontSize: 17, fontWeight: 'bold' },
+  headerDetail: { fontSize: 12, color: '#dbe7f7', marginInlineStart: 8 },
+  bloc: { paddingBottom: 18 },
   body: {
     border: '1px solid #c5d5ea', borderTop: 'none',
     padding: '20px',
@@ -479,9 +526,40 @@ const GlobalReport = ({ nodes, edges, onClose, currentLanguage, gainesActives = 
               )}
 
               {/* OPEX summary — always last */}
-              <div data-pdf-section style={styles.opexSection}>
-                <OpexSummarySection nodes={activeNodes} tr={tr} />
-              </div>
+              {lines.length === 1 ? (
+                <div data-pdf-section style={styles.opexSection}>
+                  <OpexSummarySection nodes={activeNodes} tr={tr} currentLanguage={currentLanguage} />
+                </div>
+              ) : (
+                // Plusieurs lignes : un tableau par ligne, puis le total. Chaque tableau est un bloc
+                // placé entier dans le PDF (data-pdf-blocks-parent), jamais coupé entre deux pages.
+                <div data-pdf-section style={styles.opexSection}>
+                  <div data-pdf-blocks-parent>
+                    <div>
+                      {lines.map((line, li) => (
+                        <div key={li} style={opexStyles.bloc}>
+                          <OpexSummarySection
+                            nodes={line}
+                            tr={tr}
+                            currentLanguage={currentLanguage}
+                            titre={tr('opexSummaryLineTitle').replace('{ligne}', () => getLineName(line, li, tr))}
+                            detail={line.map((n) => n.data.label).join(' → ')}
+                            couleur={LINE_COLORS[li % LINE_COLORS.length]}
+                          />
+                        </div>
+                      ))}
+                      <div>
+                        <OpexSummarySection
+                          nodes={activeNodes}
+                          tr={tr}
+                          currentLanguage={currentLanguage}
+                          titre={tr('opexSummaryAllLines').replace('{n}', lines.length)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
 
             </div>
           )}
