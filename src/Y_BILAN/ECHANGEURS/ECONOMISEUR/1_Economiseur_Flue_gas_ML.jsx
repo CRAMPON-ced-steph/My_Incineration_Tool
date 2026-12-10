@@ -16,6 +16,16 @@ const CHAMPS = [
   { cle: 'PDC_fumees_mmCE', label: 'PDCfumees' },
 ];
 
+// Origine des conditions d'entrée : signalée si rien n'est reçu de l'amont, si plusieurs liens
+// arrivent sur l'échangeur, ou si l'amont alimente aussi d'autres équipements.
+const alertesAmont = (source) => {
+  if (!source) return ['alerteAmontAbsent'];
+  return [
+    ...(source.plusieursLiens ? ['alerteAmontPlusieurs'] : []),
+    ...(source.partagee ? ['alerteAmontPartage'] : []),
+  ];
+};
+
 const EconomiseurFlueGas = ({ params, setParam, resetParams, res, amont, innerData, t }) => {
   const T_OUT = innerData?.T_OUT;
   const FG_OUT = innerData?.FG_OUT_kg_h || {};
@@ -79,7 +89,12 @@ const EconomiseurFlueGas = ({ params, setParam, resetParams, res, amont, innerDa
         <ChampNumerique label={t('nbFours')} value={fmt(res.NombreFour, 0)} readOnly />
         <ChampNumerique label={t('nbEchangeurs')} value={fmt(res.nbEchangeurs, 0)} readOnly />
 
-        <ChampNumerique label={t('TfumeesEntree')} value={fmt(amont.T_IN, 1)} readOnly suffixe={t('amont')} />
+        <ChampNumerique
+          label={t('TfumeesEntree')}
+          value={fmt(amont.T_IN, 1)}
+          readOnly
+          suffixe={amont.source ? `${t('amont')} : ${amont.source.label} (${amont.source.id})` : t('parDefaut')}
+        />
         {CHAMPS.map((c) => {
           const calcule = c.calcul && c.calcul === params.calcul;
           return (
@@ -96,7 +111,7 @@ const EconomiseurFlueGas = ({ params, setParam, resetParams, res, amont, innerDa
         <p style={styles.note}>{t(params.modeOrigine ? 'noteModeOrigine' : 'noteModeOutil')}</p>
       </div>
 
-      <Messages erreurs={res.erreurs} alertes={res.alertes} t={t} />
+      <Messages erreurs={res.erreurs} alertes={[...alertesAmont(amont.source), ...(res.alertes || [])]} t={t} />
 
       <h3>{t('Calculated parameters')}</h3>
       <TableGeneric elements={elements} />
