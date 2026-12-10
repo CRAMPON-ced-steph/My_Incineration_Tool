@@ -21,9 +21,17 @@ const CHAMPS = [
 const alertesAmont = (source) => {
   if (!source) return ['alerteAmontAbsent'];
   return [
+    ...(source.memorisee ? ['alerteAmontMemoire'] : []),
     ...(source.plusieursLiens ? ['alerteAmontPlusieurs'] : []),
     ...(source.partagee ? ['alerteAmontPartage'] : []),
   ];
+};
+
+// « amont : FB (1) », « dernière valeur reçue : FB (1) » ou « valeur par défaut »
+const origineEntree = (source, t) => {
+  if (!source) return t('parDefaut');
+  const nom = source.label ? `${source.label} (${source.id})` : '';
+  return [t(source.memorisee ? 'derniereRecue' : 'amont'), nom].filter(Boolean).join(' : ');
 };
 
 const EconomiseurFlueGas = ({ params, setParam, resetParams, res, amont, innerData, t }) => {
@@ -93,7 +101,7 @@ const EconomiseurFlueGas = ({ params, setParam, resetParams, res, amont, innerDa
           label={t('TfumeesEntree')}
           value={fmt(amont.T_IN, 1)}
           readOnly
-          suffixe={amont.source ? `${t('amont')} : ${amont.source.label} (${amont.source.id})` : t('parDefaut')}
+          suffixe={origineEntree(amont.source, t)}
         />
         {CHAMPS.map((c) => {
           const calcule = c.calcul && c.calcul === params.calcul;
