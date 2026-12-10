@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 
 import { Calcul_DH_Voute, calculDebitPT, PFreeBoard } from '../../A_Transverse_fonction/bilan_fct_FB';
 
@@ -56,6 +56,9 @@ const HORS_STD = 'HORS_STD';
 // Plage de vitesse de fluidisation à la voûte [m/s] (alerte + recherche automatique)
 const VITESSE_VOUTE_MIN = 0.9;
 const VITESSE_VOUTE_MAX = 1.1;
+// Vitesse tronquée à une décimale avant comparaison (recherche automatique et alerte du résumé)
+const vitesseTronquee = (v) => Math.floor(v * 10) / 10;
+const CHARGE_EAU_MAX = 540; // [kg eau/h/m² de voûte]
 const NB_TROUS_MAX = 30; // plafond Pyrofluid (ClassDimFourVoute.CalculNbretrous, saisie refusée au-delà)
 const NB_TROUS_DEFAUT = 22; // valeur par défaut Pyrofluid (ClassDimFourVoute.remplissagge : NbreDeTrous = 22)
 // Comme Pyrofluid (TailleFourVoute : ListeDiametreVoute_SelectedIndexChanged, NbreFours_LostFocus),
@@ -64,6 +67,22 @@ const CLES_RECALCUL_TROUS = ['DiametreVouteKey', 'DiametreVouteCustom_m', 'Nombr
 
 // Order from smallest to largest for auto-size search
 const REACTEUR_AUTO_ORDER = ['R28', 'R36', 'R43', 'R50', 'R56', 'R63', 'R67', 'R72', 'R80', 'R85', 'R90'];
+
+// Réglages de l'onglet gardés par nœud (localStorage), comme les autres onglets FB.
+// Les débits et températures reçus de la combustion n'y sont pas : ils sont relus à chaque calcul.
+const PARAMS_ENREGISTRES = [
+  'NombreFour', 'Modele', 'DiametreVouteKey', 'DiametreTrous_mm', 'NbTrousImpose', 'TempNiveauVoute_C',
+  'NeutralisationCentre', 'DiametreFreeboardCustom_m', 'DiametreVouteCustom_m', 'NrTuyereCustom',
+  'PressionVouteDefaut_mmCe', 'VitesseReelleTuyere_ms',
+];
+const cleReglages = (nodeId) => `voute_FB${nodeId ? `_${nodeId}` : ''}`;
+const lireReglages = (nodeId) => {
+  try {
+    return JSON.parse(localStorage.getItem(cleReglages(nodeId))) || {};
+  } catch {
+    return {};
+  }
+};
 
 function computeCalculs(params) {
   const NombreFour = Number(params.NombreFour) || 1;
@@ -213,43 +232,93 @@ function computeCalculs(params) {
   };
 }
 
-const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, currentLanguage = 'fr' }) => {
+// Auto size : premier ensemble (nombre de fours croissant, puis taille croissante) dont la vitesse à la
+// voûte et la charge en eau sont dans les plages. Si aucun ne convient (débit hors gamme ou entre deux
+// tailles), la taille la plus proche de la plage est retenue, avec le moins de fours possible
+// (`trouve: false`).
+// Retourne null tant que la combustion n'a pas donné de débit d'air.
+function dimensionnerAuto(params, EauExtraite_kg_h, maxModele, maxNombreFour) {
+  if (!(Number(params.VolAirEntreeBoiteVent_Nm3h) > 0)) return null;
+  const maxIdx = REACTEUR_AUTO_ORDER.indexOf(maxModele);
+  const modeles = maxIdx >= 0 ? REACTEUR_AUTO_ORDER.slice(0, maxIdx + 1) : REACTEUR_AUTO_ORDER;
+  const nMax = Math.max(1, parseInt(maxNombreFour, 10) || 20);
+
+  const meilleur = (x, y) => {
+    if (!x || !y) return x || y;
+    if (x.eauOk !== y.eauOk) return x.eauOk ? x : y;
+    return y.ecart < x.ecart ? y : x;
+  };
+  let repli = null;   // plus proche, avec le premier nombre de fours suffisant
+  let proche = null;  // plus proche, tous nombres de fours confondus
+  for (let n = 1; n <= nMax; n++) {
+    let procheN = null;
+    let suffisant = false;
+    for (const Modele of modeles) {
+      const DiametreVouteKey = REACTEUR_DEFAULT_VOUTE[Modele];
+      // Nouvelle voûte / nouveau nombre de fours : nombre de trous recalculé (comme Pyrofluid)
+      const r = computeCalculs({ ...params, NombreFour: String(n), Modele, DiametreVouteKey, NbTrousImpose: '' });
+      const v = r?.VitesseVoute2_ms;
+      // Four très sous-dimensionné : pression sous la voûte non physique, débit réel négatif
+      if (!(v > 0) || !Number.isFinite(v)) continue;
+
+      const eauOk = EauExtraite_kg_h / n / r.SurfaceVoute_m2 <= CHARGE_EAU_MAX;
+      const vMaxOk = vitesseTronquee(v) <= VITESSE_VOUTE_MAX;
+      const taille = { NombreFour: String(n), Modele, DiametreVouteKey, NbTrousImpose: String(r.NbTrousCalcule) };
+      if (eauOk && vMaxOk && vitesseTronquee(v) >= VITESSE_VOUTE_MIN) return { ...taille, trouve: true };
+
+      suffisant = suffisant || (eauOk && vMaxOk);
+      const ecart = v < VITESSE_VOUTE_MIN ? Math.log(VITESSE_VOUTE_MIN / v) : Math.log(Math.max(1, v / VITESSE_VOUTE_MAX));
+      procheN = meilleur(procheN, { taille, eauOk, ecart });
+    }
+    proche = meilleur(proche, procheN);
+    if (suffisant && !repli) repli = procheN;
+  }
+  const retenu = repli || proche;
+  return retenu ? { ...retenu.taille, trouve: false } : null;
+}
+
+const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, currentLanguage = 'fr', nodeId }) => {
   void innerDataTick;
 
   const languageCode = getLanguageCode(currentLanguage);
   const t = (key) => translations[languageCode]?.[key] || translations['fr']?.[key] || key;
 
-  const [parametres, setParametres] = useState({
-    NombreFour: innerData?.NombreFour?.toString() ?? '1',
+  const [reglages] = useState(() => lireReglages(nodeId));
+
+  // Valeurs saisies. `parametres` (plus bas) = valeurs utilisées : taille de l'Auto size s'il est actif.
+  const [saisie, setSaisie] = useState({
+    NombreFour: '1',
+    Modele: 'R36',
+    DiametreVouteKey: '2.258',
+    DiametreTrous_mm: '5',
+    // Jamais réglé → 22 (Pyrofluid) ; vidé par l'utilisateur ('') → calculé
+    NbTrousImpose: String(NB_TROUS_DEFAUT),
+    TempNiveauVoute_C: '720',
+    NeutralisationCentre: false,
+    DiametreFreeboardCustom_m: '3.8',
+    DiametreVouteCustom_m: '2.34',
+    NrTuyereCustom: '68',
+    PressionVouteDefaut_mmCe: '2000',
+    VitesseReelleTuyere_ms: '90',
+    ...reglages.params,
+    PressionFreeboard_mmCe: '0',
     DebitVolFumeesHumide_Nm3hFour: innerData?.FG_wet_Nm3_h ?? 0,
     VolTotalAirInstrumentation_Nm3h: innerData?.Volume_air_balayage ?? 0,
-    Modele: innerData?.Modele ?? 'R36',
-    DiametreVouteKey: innerData?.DiametreVouteKey ?? '2.258',
-    DiametreTrous_mm: innerData?.DiametreTrous_mm?.toString() ?? '5',
-    // Jamais réglé → 22 (Pyrofluid) ; vidé par l'utilisateur ('') → calculé
-    NbTrousImpose: innerData?.NbTrousImpose === undefined ? String(NB_TROUS_DEFAUT) : String(innerData.NbTrousImpose ?? ''),
-    TempNiveauVoute_C: innerData?.TempNiveauVoute_C?.toString() ?? '720',
-    NeutralisationCentre: innerData?.NeutralisationCentre ?? false,
-    DiametreFreeboardCustom_m: innerData?.DiametreFreeboardCustom_m?.toString() ?? '3.8',
-    DiametreVouteCustom_m: innerData?.DiametreVouteCustom_m?.toString() ?? '2.34',
-    NrTuyereCustom: innerData?.NrTuyereCustom?.toString() ?? '68',
     TempFreeboard_C: innerData?.Temp_fumee_voute_C ?? 870,
-    PressionFreeboard_mmCe: '0',
-    PressionVouteDefaut_mmCe: innerData?.PressionVouteDefaut_mmCe?.toString() ?? '2000',
     TempEntreeBoiteVent_C: innerData?.Tair_ap_prechauffe_C ?? 0,
     VolAirEntreeBoiteVent_Nm3h: innerData?.Q_air_comb_tot_Nm3_h ?? 0,
-    VitesseReelleTuyere_ms: innerData?.VitesseTuyereCible_ms?.toString() ?? '90',
   });
 
-  const [autoSizeActive, setAutoSizeActive] = useState(false);
-  const [autoSizeSearching, setAutoSizeSearching] = useState(false);
-  const [autoSizeResult, setAutoSizeResult] = useState(null);
-  const [maxModele, setMaxModele] = useState('R90');
-  const [maxNombreFour, setMaxNombreFour] = useState('20');
-  const autoSizeCancelRef = useRef(false);
+  // Auto size : actif par défaut, reste actif (enregistré avec le nœud) jusqu'à ce qu'on le coupe
+  // ou qu'on choisisse soi-même le four, la voûte ou le nombre de fours.
+  const [autoSize, setAutoSize] = useState(reglages.autoSize !== false);
+  const [maxModele, setMaxModele] = useState(reglages.maxModele ?? 'R90');
+  const [maxNombreFour, setMaxNombreFour] = useState(reglages.maxNombreFour ?? '20');
+  // Nombre de trous saisi pendant l'Auto size : gardé tant que la taille trouvée ne change pas
+  const [trousSaisis, setTrousSaisis] = useState(reglages.trousSaisis ?? null);
 
   useEffect(() => {
-    setParametres((prev) => ({
+    setSaisie((prev) => ({
       ...prev,
       DebitVolFumeesHumide_Nm3hFour: innerData?.FG_wet_Nm3_h ?? prev.DebitVolFumeesHumide_Nm3hFour,
       VolTotalAirInstrumentation_Nm3h: innerData?.Volume_air_balayage ?? prev.VolTotalAirInstrumentation_Nm3h,
@@ -261,7 +330,37 @@ const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, curre
   }, [innerData?.FG_wet_Nm3_h, innerData?.Volume_air_balayage, innerData?.Temp_fumee_voute_C,
     innerData?.Tair_ap_prechauffe_C, innerData?.Q_air_comb_tot_Nm3_h]);
 
+  // Calcul direct (au plus 11 tailles × max fours) : la taille suit le débit d'air et la charge en eau
+  const EauExtraite_kg_h = Number(innerData?.EauExtraite_kg_h) || 0;
+  const taille = useMemo(
+    () => (autoSize ? dimensionnerAuto(saisie, EauExtraite_kg_h, maxModele, maxNombreFour) : null),
+    [autoSize, saisie, EauExtraite_kg_h, maxModele, maxNombreFour],
+  );
+  const cleTaille = taille ? `${taille.NombreFour}|${taille.DiametreVouteKey}` : null;
+
+  const parametres = useMemo(() => {
+    if (!taille) return saisie;
+    return {
+      ...saisie,
+      NombreFour: taille.NombreFour,
+      Modele: taille.Modele,
+      DiametreVouteKey: taille.DiametreVouteKey,
+      NbTrousImpose: trousSaisis?.cle === cleTaille ? trousSaisis.valeur : taille.NbTrousImpose,
+    };
+  }, [saisie, taille, cleTaille, trousSaisis]);
+
   const calculsComplets = useMemo(() => computeCalculs(parametres), [parametres]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(cleReglages(nodeId), JSON.stringify({
+        autoSize, maxModele, maxNombreFour, trousSaisis,
+        params: Object.fromEntries(PARAMS_ENREGISTRES.map((k) => [k, saisie[k]])),
+      }));
+    } catch (e) {
+      console.warn('Réglages de la voûte non enregistrés', e);
+    }
+  }, [nodeId, autoSize, maxModele, maxNombreFour, trousSaisis, saisie]);
 
   useEffect(() => {
     if (!calculsComplets || !onDataChange) return;
@@ -274,91 +373,38 @@ const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, curre
     });
   }, [calculsComplets, onDataChange]);
 
-  const runAutoSize = useCallback(async () => {
-    autoSizeCancelRef.current = false;
-    setAutoSizeSearching(true);
-    setAutoSizeActive(false);
-    setAutoSizeResult(null);
+  const handleToggleAutoSize = () => {
+    // Coupé : les dimensions trouvées restent affichées et deviennent modifiables
+    if (autoSize) setSaisie(parametres);
+    setTrousSaisis(null);
+    setAutoSize(!autoSize);
+  };
 
-    const baseParams = { ...parametres };
-    const EauExtraite = innerData?.EauExtraite_kg_h ?? 0;
-
-    const maxIdx = REACTEUR_AUTO_ORDER.indexOf(maxModele);
-    const ordreFiltre = maxIdx >= 0 ? REACTEUR_AUTO_ORDER.slice(0, maxIdx + 1) : REACTEUR_AUTO_ORDER;
-
-    const nMax = Math.max(1, parseInt(maxNombreFour, 10) || 20);
-    for (let n = 1; n <= nMax; n++) {
-      for (const modele of ordreFiltre) {
-        if (autoSizeCancelRef.current) return;
-
-        const defaultVoute = REACTEUR_DEFAULT_VOUTE[modele];
-        if (!defaultVoute) continue;
-
-        // Nouvelle voûte / nouveau nombre de fours : nombre de trous recalculé (comme Pyrofluid)
-        const testParams = { ...baseParams, NombreFour: String(n), Modele: modele, DiametreVouteKey: defaultVoute, NbTrousImpose: '' };
-        const result = computeCalculs(testParams);
-
-        setParametres(prev => ({
-          ...prev,
-          NombreFour: String(n),
-          Modele: modele,
-          DiametreVouteKey: defaultVoute,
-          ...(result && result.NbTrousCalcule > 0 ? { NbTrousImpose: String(result.NbTrousCalcule) } : {}),
-        }));
-
-        await new Promise(r => setTimeout(r, 70));
-        if (autoSizeCancelRef.current) return;
-
-        if (!result) continue;
-
-        const chargeEau = result.SurfaceVoute_m2 > 0
-          ? EauExtraite / result.NombreFour / result.SurfaceVoute_m2
-          : null;
-        const v1dec = Math.floor(result.VitesseVoute2_ms * 10) / 10;
-        const vitesseOk = v1dec >= VITESSE_VOUTE_MIN && v1dec <= VITESSE_VOUTE_MAX;
-        const chargeEauOk = chargeEau !== null && chargeEau <= 540;
-
-        if (vitesseOk && chargeEauOk) {
-          setAutoSizeSearching(false);
-          setAutoSizeActive(true);
-          setAutoSizeResult({ found: true, NombreFour: n, Modele: modele, VitesseVoute2: result.VitesseVoute2_ms, chargeEau });
-          return;
-        }
-      }
+  const handleParametreChange = (key, value) => {
+    if (key === 'NbTrousImpose' && taille) {
+      setTrousSaisis({ cle: cleTaille, valeur: value });
+      return;
     }
-
-    setAutoSizeSearching(false);
-    setAutoSizeActive(false);
-    setAutoSizeResult({ found: false });
-  }, [parametres, innerData, maxModele, maxNombreFour]);
-
-  const handleToggleAutoSize = useCallback(() => {
-    if (autoSizeSearching || autoSizeActive) {
-      autoSizeCancelRef.current = true;
-      setAutoSizeSearching(false);
-      setAutoSizeActive(false);
-      setAutoSizeResult(null);
-    } else {
-      runAutoSize();
+    const choixTaille = ['NombreFour', 'Modele', 'DiametreVouteKey'].includes(key);
+    // En choisissant une dimension, on part des valeurs affichées ; sinon la saisie seule change
+    const next = { ...(choixTaille ? parametres : saisie), [key]: value };
+    if (CLES_RECALCUL_TROUS.includes(key)) {
+      const r = computeCalculs({ ...next, NbTrousImpose: '' });
+      if (r && r.NbTrousCalcule > 0) next.NbTrousImpose = String(r.NbTrousCalcule);
     }
-  }, [autoSizeSearching, autoSizeActive, runAutoSize]);
-
-  const handleParametreChange = useCallback((key, value) => {
-    setParametres((prev) => {
-      const next = { ...prev, [key]: value };
-      if (CLES_RECALCUL_TROUS.includes(key)) {
-        const r = computeCalculs({ ...next, NbTrousImpose: '' });
-        if (r && r.NbTrousCalcule > 0) next.NbTrousImpose = String(r.NbTrousCalcule);
-      }
-      return next;
-    });
-    if (key === 'NombreFour' || key === 'Modele' || key === 'DiametreVouteKey') {
-      autoSizeCancelRef.current = true;
-      setAutoSizeSearching(false);
-      setAutoSizeActive(false);
-      setAutoSizeResult(null);
+    setSaisie(next);
+    if (choixTaille) {
+      setAutoSize(false);
+      setTrousSaisis(null);
     }
-  }, []);
+  };
+
+  const handleModeleChange = (modele) => {
+    const voute = modele === HORS_STD ? HORS_STD : REACTEUR_DEFAULT_VOUTE[modele];
+    setSaisie({ ...parametres, Modele: modele, ...(voute ? { DiametreVouteKey: voute } : {}) });
+    setAutoSize(false);
+    setTrousSaisis(null);
+  };
 
   const inputStyle = {
     width: '100%',
@@ -392,11 +438,7 @@ const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, curre
     flexShrink: 0,
   };
   const toggleBtnOff      = { ...toggleBtnBase, background: '#e5e7eb', color: '#374151' };
-  const toggleBtnSearching = { ...toggleBtnBase, background: '#f59e0b', color: 'white' };
   const toggleBtnOn       = { ...toggleBtnBase, background: '#10b981', color: 'white' };
-
-  const autoSizeBtnStyle = autoSizeSearching ? toggleBtnSearching : autoSizeActive ? toggleBtnOn : toggleBtnOff;
-  const autoSizeBtnLabel = autoSizeSearching ? '⏳ Recherche...' : autoSizeActive ? '✓ Auto size' : 'Auto size';
 
   return (
     <div style={{ padding: '20px', maxWidth: '1400px', margin: '0 auto' }}>
@@ -415,23 +457,22 @@ const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, curre
           <h2 style={{ color: '#1a202c', fontSize: '20px', margin: 0 }}>
             🔥 {t('Paramètres du Four') || 'Paramètres du Four'}
           </h2>
-          <button onClick={handleToggleAutoSize} style={autoSizeBtnStyle}>
-            {autoSizeBtnLabel}
+          <button onClick={handleToggleAutoSize} style={autoSize ? toggleBtnOn : toggleBtnOff} aria-pressed={autoSize}>
+            {autoSize ? '✓ Auto size' : 'Auto size'}
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ fontSize: '12px', color: '#6b7280', fontWeight: '600', whiteSpace: 'nowrap' }}>{t('max modèle')}</span>
             <select
               value={maxModele}
               onChange={(e) => setMaxModele(e.target.value)}
-              disabled={autoSizeSearching}
               style={{
                 padding: '5px 8px',
                 borderRadius: '20px',
                 border: '1px solid #d1d5db',
                 fontSize: '13px',
                 fontWeight: '600',
-                cursor: autoSizeSearching ? 'not-allowed' : 'pointer',
-                background: autoSizeSearching ? '#f3f4f6' : 'white',
+                cursor: 'pointer',
+                background: 'white',
                 color: '#374151',
               }}
             >
@@ -447,7 +488,6 @@ const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, curre
               min="1"
               max="99"
               value={maxNombreFour}
-              disabled={autoSizeSearching}
               onChange={(e) => setMaxNombreFour(e.target.value)}
               style={{
                 width: '60px',
@@ -457,22 +497,23 @@ const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, curre
                 fontSize: '13px',
                 fontWeight: '600',
                 textAlign: 'center',
-                background: autoSizeSearching ? '#f3f4f6' : 'white',
+                background: 'white',
                 color: '#374151',
               }}
             />
           </div>
-          {autoSizeResult && !autoSizeResult.found && (
-            <span style={{ fontSize: '12px', color: '#dc2626', fontWeight: '600' }}>
-              ⚠ Aucune solution jusqu&apos;à {maxModele}
-            </span>
-          )}
-          {autoSizeResult?.found && (
-            <span style={{ fontSize: '12px', color: '#059669', fontWeight: '600' }}>
-              → {autoSizeResult.Modele}, {autoSizeResult.NombreFour} four{autoSizeResult.NombreFour > 1 ? 's' : ''}
+          {taille && (
+            <span style={{ fontSize: '12px', color: taille.trouve ? '#059669' : '#dc2626', fontWeight: '600' }}>
+              → <bdi dir="ltr">{taille.NombreFour} × {taille.Modele}</bdi>
+              {!taille.trouve && <> ⚠ {t('Aucune taille standard dans les plages : la plus proche est retenue')}</>}
             </span>
           )}
         </div>
+        {autoSize && (
+          <div style={{ fontSize: '12px', color: '#6b7280', margin: '-12px 0 18px' }}>
+            {t('Auto size actif : la taille du four suit le débit. Choisir le four, la voûte ou le nombre de fours le désactive.')}
+          </div>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '25px 20px', alignItems: 'start' }}>
           <div>
             <label style={labelStyle}>{t('Nombre de four')}</label>
@@ -488,17 +529,7 @@ const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, curre
             <label style={labelStyle}>{t('Modèle et diamètre du réacteur') || 'Modèle et diamètre du réacteur'}</label>
             <select
               value={parametres.Modele}
-              onChange={(e) => {
-                const modele = e.target.value;
-                const defaultVoute = modele === HORS_STD ? HORS_STD : REACTEUR_DEFAULT_VOUTE[modele];
-                setParametres(prev => ({
-                  ...prev,
-                  Modele: modele,
-                  ...(defaultVoute ? { DiametreVouteKey: defaultVoute } : {}),
-                }));
-                setAutoSizeActive(false);
-                setAutoSizeResult(null);
-              }}
+              onChange={(e) => handleModeleChange(e.target.value)}
               style={{ ...inputStyle, cursor: 'pointer' }}
             >
               {Object.keys(REACTEURS).map((key) => (
@@ -842,7 +873,7 @@ const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, curre
                 { label: 'Pression finale freeboard [mmCE]', val: fmt(calculsComplets.PressionFreeboard, 2) },
                 (() => {
                   const v = calculsComplets.VitesseVoute2_ms;
-                  const v1dec = Math.floor(v * 10) / 10;
+                  const v1dec = vitesseTronquee(v);
                   const alerte = v > 0 && (v1dec < VITESSE_VOUTE_MIN || v1dec > VITESSE_VOUTE_MAX) ? t('Hors plage [0.8 – 1.1 m/s]').replace('0.8', String(VITESSE_VOUTE_MIN)).replace('1.1', String(VITESSE_VOUTE_MAX)) : null;
                   return { label: 'Vitesse voute 2 [m/s]', val: fmt(v, 4), alerte };
                 })(),
@@ -858,7 +889,7 @@ const DimensionnementTab = ({ innerData = {}, innerDataTick, onDataChange, curre
                   const chargeEau = calculsComplets.SurfaceVoute_m2 > 0
                     ? (innerData?.EauExtraite_kg_h ?? 0) / calculsComplets.NombreFour / calculsComplets.SurfaceVoute_m2
                     : null;
-                  const alerte = chargeEau !== null && chargeEau > 540 ? t('Charge eau > 540 kg/h/m²') : null;
+                  const alerte = chargeEau !== null && chargeEau > CHARGE_EAU_MAX ? t('Charge eau > 540 kg/h/m²') : null;
                   return { label: t('Charge eau théorique [kg eau/h/m²]'), val: chargeEau !== null ? fmt(chargeEau) : '-', alerte };
                 })(),
                 {
