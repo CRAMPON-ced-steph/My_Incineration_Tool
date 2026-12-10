@@ -232,7 +232,11 @@ const css = {
   td: { border: '1px solid #dde6f0', padding: '3px 6px', textAlign: 'center' },
   bouton: { padding: '6px 12px', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: 12, fontWeight: 600 },
   alerte: { padding: 8, marginBottom: 8, borderRadius: 4, fontSize: 12, background: '#fef3c7', color: '#92400e', border: '1px solid #fcd34d' },
-  image: { width: '100%', maxWidth: 260 },
+  // Image à sa largeur réelle à gauche, tableau à droite ; si la fenêtre est trop étroite, le tableau passe sous l'image
+  imageEtTableau: { display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' },
+  image: { flex: '0 0 auto', maxWidth: '100%', overflowX: 'auto' },
+  contenu: { flex: '1 1 640px', minWidth: 0, overflowX: 'auto' },
+  contenuLarge: { flex: '1 1 900px', minWidth: 0, overflowX: 'auto' }, // cheminées voisines : 11 colonnes
 };
 
 const NumInput = ({ value, onChange, style = css.input, disabled = false, placeholder }) => (
@@ -428,9 +432,9 @@ const STACKDesign3 = ({ innerData, setInnerData, currentLanguage = 'fr', nodeId 
         <>
           {/* ── Hauteur théorique ── */}
           <Carte titre={t('SD_theoretical')}>
-            <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 20, alignItems: 'start' }}>
+            <div style={css.imageEtTableau}>
               <div style={css.image}><PlantPhotos /></div>
-              <div>
+              <div style={css.contenu}>
                 <div style={{ marginBottom: 6, fontSize: 13, fontWeight: 600 }}>{t('SD_zone')}</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
                   {zones.map((z, i) => (
@@ -498,9 +502,9 @@ const STACKDesign3 = ({ innerData, setInnerData, currentLanguage = 'fr', nodeId 
 
           {/* ── Cheminées voisines ── */}
           <Carte titre={t('SD_neighbours')}>
-            <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 20, alignItems: 'start' }}>
+            <div style={css.imageEtTableau}>
               <div style={css.image}><StripedStacks /></div>
-              <div>
+              <div style={css.contenuLarge}>
                 <table style={css.table}>
                   <thead>
                     <tr>
@@ -549,9 +553,9 @@ const STACKDesign3 = ({ innerData, setInnerData, currentLanguage = 'fr', nodeId 
 
           {/* ── Obstacles ── */}
           <Carte titre={t('SD_obstacles')}>
-            <div style={{ display: 'grid', gridTemplateColumns: '260px 1fr', gap: 20, alignItems: 'start' }}>
+            <div style={css.imageEtTableau}>
               <div style={css.image}><StackHeightDiagram /></div>
-              <div>
+              <div style={css.contenu}>
                 <table style={css.table}>
                   <thead>
                     <tr>

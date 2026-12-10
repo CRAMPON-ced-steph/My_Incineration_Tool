@@ -37,10 +37,10 @@ const SchemaProcessus = ({ currentLanguage = 'fr' }) => {
             </linearGradient>
           </defs>
 
-          {/* LIT FLUIDISÉ */}
+          {/* FOUR À GRILLE */}
           <g>
             <rect x="400" y="180" width="180" height="180" fill="url(#fluidBedGrad)" stroke="#3b82f6" strokeWidth="3" rx="5" />
-            <text x="490" y="265" textAnchor="middle" fontSize="18" fontWeight="bold" fill="#1e40af">{t('Lit Fluidisé')}</text>
+            <text x="490" y="265" textAnchor="middle" fontSize="18" fontWeight="bold" fill="#1e40af">{t('Four à grille')}</text>
           </g>
 
           {/* FLUX 4: Air combustion tertiaire - Orange */}

@@ -552,7 +552,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': 'Schéma du Procédé',
-    'Lit Fluidisé': 'Lit Fluidisé',
+    'Four à grille': 'Four à grille',
     'Préchauffeur': 'Préchauffeur',
     'Air combustion tertiaire': 'Air combustion tertiaire',
     'Air combustion secondaire': 'Air combustion secondaire',
@@ -1119,7 +1119,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': 'Process Diagram',
-    'Lit Fluidisé': 'Fluidized Bed',
+    'Four à grille': 'Grate Furnace',
     'Préchauffeur': 'Air Heater',
     'Air combustion tertiaire': 'Tertiary combustion air',
     'Air combustion secondaire': 'Secondary combustion air',
@@ -1568,7 +1568,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': 'Diagrama del Proceso',
-    'Lit Fluidisé': 'Lecho Fluidizado',
+    'Four à grille': 'Horno de parrilla',
     'Préchauffeur': 'Precalentador',
     'Air combustion tertiaire': 'Aire combustión terciario',
     'Air combustion secondaire': 'Aire combustión secundario',
@@ -2017,7 +2017,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': 'Verfahrensschema',
-    'Lit Fluidisé': 'Wirbelschicht',
+    'Four à grille': 'Rostfeuerung',
     'Préchauffeur': 'Luftvorwärmer',
     'Air combustion tertiaire': 'Tertiärverbrennungsluft',
     'Air combustion secondaire': 'Sekundärverbrennungsluft',
@@ -2466,7 +2466,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': 'Schema del Processo',
-    'Lit Fluidisé': 'Letto Fluidizzato',
+    'Four à grille': 'Forno a griglia',
     'Préchauffeur': 'Preriscaldatore',
     'Air combustion tertiaire': 'Aria combustione terziaria',
     'Air combustion secondaire': 'Aria combustione secondaria',
@@ -2915,7 +2915,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': 'Esquema do Processo',
-    'Lit Fluidisé': 'Leito Fluidizado',
+    'Four à grille': 'Forno de grelha',
     'Préchauffeur': 'Pré-aquecedor',
     'Air combustion tertiaire': 'Ar combustão terciário',
     'Air combustion secondaire': 'Ar combustão secundário',
@@ -3364,7 +3364,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': '工艺流程图',
-    'Lit Fluidisé': '流化床',
+    'Four à grille': '炉排炉',
     'Préchauffeur': '空气预热器',
     'Air combustion tertiaire': '三次燃烧空气',
     'Air combustion secondaire': '二次燃烧空气',
@@ -3813,7 +3813,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': 'プロセス図',
-    'Lit Fluidisé': '流動床',
+    'Four à grille': 'ストーカ炉',
     'Préchauffeur': '空気予熱器',
     'Air combustion tertiaire': '三次燃焼空気',
     'Air combustion secondaire': '二次燃焼空気',
@@ -4262,7 +4262,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': 'Схема процесса',
-    'Lit Fluidisé': 'Псевдоожиженный слой',
+    'Four à grille': 'Колосниковая печь',
     'Préchauffeur': 'Воздухоподогреватель',
     'Air combustion tertiaire': 'Третичный воздух',
     'Air combustion secondaire': 'Вторичный воздух',
@@ -4711,7 +4711,7 @@ export const translations = {
     // SCHEMA PROCESSUS TAB
     // ────────────────────────────────────────────────────────
     'Schéma du Procédé': 'مخطط العملية',
-    'Lit Fluidisé': 'السرير المميع',
+    'Four à grille': 'فرن الشبكة',
     'Préchauffeur': 'مسخن الهواء',
     'Air combustion tertiaire': 'هواء الاحتراق الثالثي',
     'Air combustion secondaire': 'هواء الاحتراق الثانوي',
