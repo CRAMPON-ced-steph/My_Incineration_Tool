@@ -4,8 +4,9 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 //
 // Le Calc. All du mode Bilan monte chaque MainPage en arrière-plan (CalculBilanCache) puis,
 // une fois les onglets calculés, déclenche l'envoi que ferait « Retour au schéma ».
-// Chaque MainPage déclare sa fonction d'envoi avec useEnvoiAuto(sendAllData). Hors Calc. All
-// (nœud ouvert par l'utilisateur), le contexte est absent et le hook ne fait rien.
+// Chaque MainPage déclare sa fonction d'envoi avec useEnvoiAuto(sendAllData). Pour un nœud
+// ouvert par l'utilisateur en Bilan, Main_FLOW fournit aussi le contexte : l'envoi est déclenché
+// quand on ouvre un autre nœud sans passer par « Retour au schéma ». Sans contexte, rien.
 //
 // Valeur du contexte : { enregistrer(envoyer) → désenregistrer, signalerRendu() }.
 export const EnvoiAutoContext = createContext(null);

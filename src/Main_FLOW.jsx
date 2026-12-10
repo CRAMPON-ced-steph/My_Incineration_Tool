@@ -45,6 +45,7 @@ import { BATCH_CALC_RESULT_EVENT } from './C_Components/useBatchCalcResult';
 import CustomNode from './C_Components/CustomNode';
 import { ajouterEntree, donneesAvecEntree, appliquerEnvoi } from './C_Components/entreeNoeud';
 import CalculBilanCache from './C_Components/CalculBilanCache';
+import { EnvoiAutoContext } from './C_Components/envoiAuto';
 
 const initialNodes = [];
 const initialEdges = [];
@@ -314,9 +315,28 @@ function Flow({
     }
   }, [showDataFlowDisplay, setNodes]);
 
+  // Envoi du nœud ouvert (mode Bilan), déclaré par sa MainPage avec useEnvoiAuto
+  const envoiNoeudOuvertRef = useRef(null);
+  const contexteNoeudOuvert = useMemo(() => ({
+    enregistrer: (fn) => {
+      envoiNoeudOuvertRef.current = fn;
+      return () => { if (envoiNoeudOuvertRef.current === fn) envoiNoeudOuvertRef.current = null; };
+    },
+    signalerRendu: () => {},
+  }), []);
+
+  // Mode Bilan : ouvrir un autre nœud envoie d'abord les résultats du nœud ouvert (comme
+  // « Retour au schéma »), sinon l'aval garderait l'ancienne sortie.
   const onNodeClick = useCallback((event, node) => {
+    if (mode === 'Bilan' && selectedNode && selectedNode.id !== node.id) {
+      try {
+        envoiNoeudOuvertRef.current?.();
+      } catch (e) {
+        console.error("Erreur à l'envoi du nœud", selectedNode.id, e);
+      }
+    }
     setSelectedNode(node);
-  }, []);
+  }, [mode, selectedNode]);
 
   const toggleMode = useCallback(() => {
     setMode((prevMode) => (prevMode === 'Retro bilan' ? 'Bilan' : 'Retro bilan'));
@@ -663,11 +683,15 @@ function Flow({
 
   // Données du nœud ouvert : son résultat + l'entrée reçue de son voisin amont (sinon, après un
   // premier « Retour au schéma », le nœud relirait sa propre sortie comme entrée). Mémoïsé :
-  // les Parameter_Tab Retro recalculent à chaque changement de nodeData.
-  const nodeDataSelection = useMemo(
-    () => (selectedNode ? donneesAvecEntree(selectedNode.data, selectedNode.id, edges, mode) : null),
-    [selectedNode, edges, mode]
-  );
+  // les Parameter_Tab Retro recalculent à chaque changement de nodeData. `nodes` est donc lu au
+  // moment de l'ouverture, sans être une dépendance : en Bilan, selectedNode (nœud au moment du
+  // clic) ne contient pas encore l'envoi déclenché par onNodeClick.
+  const nodeDataSelection = useMemo(() => {
+    if (!selectedNode) return null;
+    if (mode !== 'Bilan') return donneesAvecEntree(selectedNode.data, selectedNode.id, edges, mode);
+    const noeud = nodes.find((n) => n.id === selectedNode.id) || selectedNode;
+    return donneesAvecEntree(noeud.data, noeud.id, edges, mode, { nodes, gainesActives: gainesActivesRef.current });
+  }, [selectedNode, edges, mode]);
 
   const renderParameterTab = () => {
     if (!selectedNode) return null;
@@ -677,7 +701,7 @@ function Flow({
     const Component = componentMap[selectedNode.data.label];
     if (!Component) return null;
 
-    return (
+    const page = (
       <Component
         key={selectedNode.id}
         nodeId={selectedNode.id}
@@ -691,6 +715,9 @@ function Flow({
         edges={edges}
       />
     );
+    return mode === 'Bilan'
+      ? <EnvoiAutoContext.Provider value={contexteNoeudOuvert}>{page}</EnvoiAutoContext.Provider>
+      : page;
   };
 
   // Function to save the project
