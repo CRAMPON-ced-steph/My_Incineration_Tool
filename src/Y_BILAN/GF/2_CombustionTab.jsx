@@ -610,6 +610,10 @@ const CombustionTab = ({ innerData = {}, onInnerDataChange, onResultsChange, cur
       (results.Vair_instru_tot || 0) +
       (results.Vair_sec_tot || 0) +
       (results.Vair_tert_tot || 0);
+    // Débits d'air humide par circuit, pour les ventilateurs (onglet Voûte)
+    innerData.Vair_instru_tot_Nm3_h = results.Vair_instru_tot || 0;
+    innerData.Vair_sec_tot_Nm3_h = results.Vair_sec_tot || 0;
+    innerData.Vair_tert_tot_Nm3_h = results.Vair_tert_tot || 0;
     innerData.Rho_FG_kg_Nm3 = results.Rho_FG_kg_Nm3 || 0;
     innerData.Masse_air_sec_combustion_tot_kg_h = results.Masse_air_sec_combustion_tot_kg_h || 0;
 

@@ -30,7 +30,8 @@ const CONFIG_PAR_TYPE = {
   // Four à lit fluidisé : ligne « sable d'appoint » dans le tableau des réactifs
   // et évacuation de la purge du lit au tarif « Incineration ash » (tableaux coût et CO2)
   FB: { numElecRows: 6, appointSable: true },
-  GF: { numElecRows: 6 },
+  // Four à grille : évacuation des mâchefers au même tarif (tableaux coût et CO2)
+  GF: { numElecRows: 6, machefers: true },
   // Chaudière : tableaux de valorisation (électricité et vapeur vendues)
   WHB: { valorisation: true },
 };
@@ -256,6 +257,13 @@ const lignesCoutCo2 = (d, details, prix, t, config = {}) => {
     cout.push({ key: 'row9', label: `${t('sandMakeup')} (${fmt(sable?.nombre || 0, 1)} kg/h)`, value: sable?.cout || 0 });
     cout.push({ key: 'row8', label: `${t('bedPurgeDisposal')} (${fmt(purge_kg_h, 1)} kg/h)`, value: purge_t_h * lireNombre(prix.cendres.cost) });
     co2.push({ key: 'row6', label: t('bedPurgeDisposal'), value: purge_t_h * co2TransportReactif_kg_t(prix.cendres) });
+  }
+  // Four à grille : mâchefers humides évacués (onglet Polluant), même règle que la purge du lit.
+  if (config.machefers) {
+    const machefers_kg_h = lireNombre(d.Conso_machefers_kg);
+    const machefers_t_h = machefers_kg_h / 1000;
+    cout.push({ key: 'row10', label: `${t('bottomAshDisposal')} (${fmt(machefers_kg_h, 0)} kg/h)`, value: machefers_t_h * lireNombre(prix.cendres.cost) });
+    co2.push({ key: 'row7', label: t('bottomAshDisposal'), value: machefers_t_h * co2TransportReactif_kg_t(prix.cendres) });
   }
   return { cout, co2, air };
 };

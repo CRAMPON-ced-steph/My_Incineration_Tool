@@ -484,6 +484,18 @@ const GF_Report = ({ innerData = {}, currentLanguage = 'fr', nodeId }) => {
             }
           </SubSection>
         </div>
+        {innerData.ventilateurs_GF && (
+          <div style={styles.twoCol}>
+            {[['ventPrimaire', innerData.ventilateurs_GF.primaire], ['ventSecondaire', innerData.ventilateurs_GF.secondaire]].map(([cle, v]) => (
+              <SubSection key={cle} title={t(cle)}>
+                <KV label={t('ventDebitN')}    value={fmt(v?.Q_Nm3_h, 0)} />
+                <KV label={t('ventPression')}  value={fmt(v?.pression_mmCE, 0)} />
+                <KV label={t('ventRendement')} value={fmt(v?.rendement_pct, 0)} />
+                <KV label={t('ventPuissance')} value={fmt(v?.P_kW, 1)} />
+              </SubSection>
+            ))}
+          </div>
+        )}
       </Section>
 
       {/* ── SECTION 4 : OPEX ───────────────────────────────────────────────── */}

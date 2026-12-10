@@ -40,8 +40,9 @@ Chiffres obtenus avec les valeurs par défaut de l'outil, sauf mention contraire
   - Reprendre la table corrigée de FB (GAZ, GAZ_V45, BIOGAZ 60/40, FIOUL 86/13,6).
 
 ### Cendres et OPEX
-- [ ] **Mâchefers toujours nuls** (`3_Pollutant_Emission.jsx`) : l'onglet lit `Inert_kg_h`, jamais écrit dans GF. Relier aux cendres (`MM_kg_h`).
-- [ ] **OPEX** (`5_1_GF_calcul_Opex.jsx`) : résidus figés (cendres 1 kg/h, cendres volantes 0) ; puissance du ventilateur (`Puissance_elec_ventilateur_kW`) jamais calculée dans GF.
+- [x] **Mâchefers toujours nuls** (corrigé le 19/11/2026) : reliés aux cendres de l'onglet 1 (`MM_kg_h`).
+- [x] **OPEX** (corrigé le 10/12/2026) : ventilateurs d'air primaire et secondaire / tertiaire calculés (onglet Voûte, `ventilateurs_GF.js`) ; mâchefers humides évacués au tarif « Incineration ash / clinker / residues ». Le débit de mâchefers reste lié à la base de la composition (décision ci-dessus : 504 ou 600 kg/h de cendres avec les valeurs par défaut).
+- [ ] **Pressions des ventilateurs d'air du GF** : 600 mmCE (primaire) et 1 000 mmCE (secondaire) par défaut, ordre de grandeur à valider avec un fournisseur de grille.
 
 ### Restes du lit fluidisé à boues
 - [ ] Le choix « type de boue » (`1_OmTab.jsx`) remplace la composition par celle d'une boue (sur MV, sans cendres) mais garde les 36 % de cendres → somme 136 %.
@@ -154,6 +155,8 @@ Corrigé : l'onglet OPEX est la source unique. Les rapports (section OPEX de cha
 ### Formules OPEX à revoir (relevé du 18/11/2026)
 - [x] **Coût du transport des résidus** (corrigé le 18/11/2026, `A_Transverse_fonction/transport_residus.js`) : coût = (débit t/h ÷ charge utile du camion) × distance × 2 (aller chargé + retour à vide) × prix €/km ; CO₂ inchangé (kg/t·km × km × t/h). BHF, électrofiltre, chaudière, four rotatif, réacteur ; libellés en [€/h], [kg/h] et rotations de camion par an. Ex. chaudière 41 kg/h à 100 km : 25 → 0,14 €/h.
 - [x] **CO₂ de l'air comprimé compté deux fois** (corrigé le 18/11/2026) : seule la ligne d'électricité du compresseur est comptée ; la ligne CO₂ « air comprimé » est supprimée de l'onglet OPEX.
+- [ ] **Cendres captées non facturées** (relevé le 10/12/2026) : filtre à manches, électrofiltre et réacteur calculent leurs résidus à partir de `Inertmass || 1` (clé écrite seulement par le four rotatif), pas des poussières captées (`DustFlyAsh` entrée − sortie). Cas FB par défaut : 563 kg/h de cendres volantes arrivent au filtre, environ 1 kg/h est facturé (au tarif « Fly ashes disposal » de 100 €/t : 56 €/h manquants).
+- [ ] **Résidus : deux règles de coût** : la purge du FB et les mâchefers du GF sont comptés au tarif d'élimination (€/t, onglet Sous-produits) ; four rotatif, chaudière, filtre, électrofiltre et réacteur ne comptent que le transport par camion (≈ 1 à 2 €/t). Tarifs « Boiler ashes disposal » et « Fly ashes disposal » jamais utilisés.
 - [ ] **Prix de l'air comprimé** : saisi en k€/1000 Nm³ dans les paramètres OPEX mais compté en € (Nm³/h ÷ 1000 × prix) → coût 1 000 fois trop faible si l'unité affichée est la bonne (électrofiltre par défaut : 0,17 €/h au lieu de 168 €/h). Si ce prix inclut l'électricité du compresseur, celle-ci est aussi comptée deux fois (ligne d'électricité).
 - [x] **Achat des réactifs compté deux fois** (FB, GF, four rotatif ; corrigé le 18/11/2026) : `Conso_reactifs.cout` (coût d'achat) n'est plus recopié dans `cout_transport_reactifs` ; l'achat est compté une fois, à partir des `Conso_*_kg` et des prix OPEX. La ligne « Transport réactifs » (coût) vaut 0 sauf saisie.
 - [x] **Unité du prix des réactifs** (corrigé le 18/11/2026) : prix d'achat en €/t (libellés de l'onglet Paramètres OPEX, valeurs par défaut ×1000 sauf NaHCO₃ 200 €/t). Migration unique des valeurs déjà saisies : un prix < 10 est lu comme des €/kg et multiplié par 1000 (`migrerPrixReactifs`, `opexDataService.js`).

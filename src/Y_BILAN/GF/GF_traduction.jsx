@@ -11,6 +11,18 @@ export const translations = {
   // FRANÇAIS
   // ============================================================
   fr: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "Ventilateurs d'air de combustion",
+    ventPrimaire: "Ventilateur air primaire",
+    ventSecondaire: "Ventilateur air secondaire et tertiaire",
+    ventTaspiration: "Température d'aspiration [°C]",
+    ventDebitN: "Débit d'air humide [Nm³/h]",
+    ventDebitReel: "Débit aspiré [m³/h]",
+    ventPression: "Pression du ventilateur [mmCE]",
+    ventRendement: "Rendement du ventilateur [%]",
+    ventPuissance: "Puissance électrique [kW]",
+    ventTotal: "Puissance électrique totale [kW]",
+    ventNote: "Air primaire : air de combustion des déchets et du brûleur d'appoint, et air de balayage. Pressions par défaut : ordre de grandeur, à remplacer par les valeurs du fournisseur de la grille. Les puissances sont reprises dans l'onglet OPEX.",
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': 'Air instrumentation',
     'Air secondaire': 'Air secondaire',
@@ -578,6 +590,18 @@ export const translations = {
   // ENGLISH
   // ============================================================
   en: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "Combustion air fans",
+    ventPrimaire: "Primary air fan",
+    ventSecondaire: "Secondary and tertiary air fan",
+    ventTaspiration: "Intake temperature [°C]",
+    ventDebitN: "Wet air flow [Nm³/h]",
+    ventDebitReel: "Intake flow [m³/h]",
+    ventPression: "Fan pressure [mmCE]",
+    ventRendement: "Fan efficiency [%]",
+    ventPuissance: "Electrical power [kW]",
+    ventTotal: "Total electrical power [kW]",
+    ventNote: "Primary air: combustion air for the waste and the auxiliary burner, and purge air. Default pressures are orders of magnitude, to be replaced by the grate supplier's values. The powers feed the OPEX tab.",
     'H_air_neuf_réch': 'H_air_neuf_réch',
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': 'Instrument air',
@@ -1145,6 +1169,18 @@ export const translations = {
   // ESPAÑOL
   // ============================================================
   es: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "Ventiladores de aire de combustión",
+    ventPrimaire: "Ventilador de aire primario",
+    ventSecondaire: "Ventilador de aire secundario y terciario",
+    ventTaspiration: "Temperatura de aspiración [°C]",
+    ventDebitN: "Caudal de aire húmedo [Nm³/h]",
+    ventDebitReel: "Caudal aspirado [m³/h]",
+    ventPression: "Presión del ventilador [mmCE]",
+    ventRendement: "Rendimiento del ventilador [%]",
+    ventPuissance: "Potencia eléctrica [kW]",
+    ventTotal: "Potencia eléctrica total [kW]",
+    ventNote: "Aire primario: aire de combustión de los residuos y del quemador auxiliar, y aire de barrido. Presiones por defecto: órdenes de magnitud, a sustituir por los valores del proveedor de la parrilla. Las potencias alimentan la pestaña OPEX.",
     'H_air_neuf_réch': 'H_air_neuf_réch',
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': 'Aire de instrumentación',
@@ -1594,6 +1630,18 @@ export const translations = {
   // DEUTSCH
   // ============================================================
   de: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "Verbrennungsluftgebläse",
+    ventPrimaire: "Primärluftgebläse",
+    ventSecondaire: "Sekundär- und Tertiärluftgebläse",
+    ventTaspiration: "Ansaugtemperatur [°C]",
+    ventDebitN: "Feuchter Luftstrom [Nm³/h]",
+    ventDebitReel: "Ansaugvolumenstrom [m³/h]",
+    ventPression: "Gebläsedruck [mmWS]",
+    ventRendement: "Gebläsewirkungsgrad [%]",
+    ventPuissance: "Elektrische Leistung [kW]",
+    ventTotal: "Elektrische Gesamtleistung [kW]",
+    ventNote: "Primärluft: Verbrennungsluft für Abfall und Zusatzbrenner sowie Spülluft. Standarddrücke sind Größenordnungen und durch die Werte des Rostlieferanten zu ersetzen. Die Leistungen werden in den OPEX-Reiter übernommen.",
     'H_air_neuf_réch': 'H_air_neuf_réch',
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': 'Instrumentenluft',
@@ -2043,6 +2091,18 @@ export const translations = {
   // ITALIANO
   // ============================================================
   it: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "Ventilatori aria di combustione",
+    ventPrimaire: "Ventilatore aria primaria",
+    ventSecondaire: "Ventilatore aria secondaria e terziaria",
+    ventTaspiration: "Temperatura di aspirazione [°C]",
+    ventDebitN: "Portata aria umida [Nm³/h]",
+    ventDebitReel: "Portata aspirata [m³/h]",
+    ventPression: "Pressione del ventilatore [mmCE]",
+    ventRendement: "Rendimento del ventilatore [%]",
+    ventPuissance: "Potenza elettrica [kW]",
+    ventTotal: "Potenza elettrica totale [kW]",
+    ventNote: "Aria primaria: aria di combustione dei rifiuti e del bruciatore ausiliario, e aria di lavaggio. Pressioni predefinite: ordini di grandezza, da sostituire con i valori del fornitore della griglia. Le potenze sono riprese nella scheda OPEX.",
     'H_air_neuf_réch': 'H_air_neuf_réch',
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': 'Aria strumenti',
@@ -2492,6 +2552,18 @@ export const translations = {
   // PORTUGUÊS
   // ============================================================
   pt: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "Ventiladores de ar de combustão",
+    ventPrimaire: "Ventilador de ar primário",
+    ventSecondaire: "Ventilador de ar secundário e terciário",
+    ventTaspiration: "Temperatura de aspiração [°C]",
+    ventDebitN: "Caudal de ar húmido [Nm³/h]",
+    ventDebitReel: "Caudal aspirado [m³/h]",
+    ventPression: "Pressão do ventilador [mmCE]",
+    ventRendement: "Rendimento do ventilador [%]",
+    ventPuissance: "Potência elétrica [kW]",
+    ventTotal: "Potência elétrica total [kW]",
+    ventNote: "Ar primário: ar de combustão dos resíduos e do queimador auxiliar, e ar de varrimento. Pressões predefinidas: ordens de grandeza, a substituir pelos valores do fornecedor da grelha. As potências são usadas no separador OPEX.",
     'H_air_neuf_réch': 'H_air_neuf_réch',
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': 'Ar de instrumentação',
@@ -2941,6 +3013,18 @@ export const translations = {
   // 中文 (CHINESE SIMPLIFIED)
   // ============================================================
   zh: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "燃烧空气风机",
+    ventPrimaire: "一次风机",
+    ventSecondaire: "二次风和三次风机",
+    ventTaspiration: "进风温度 [°C]",
+    ventDebitN: "湿空气流量 [Nm³/h]",
+    ventDebitReel: "吸入流量 [m³/h]",
+    ventPression: "风机压力 [mmCE]",
+    ventRendement: "风机效率 [%]",
+    ventPuissance: "电功率 [kW]",
+    ventTotal: "总电功率 [kW]",
+    ventNote: "一次风：垃圾和辅助燃烧器的燃烧空气以及吹扫空气。默认压力为数量级估计，应替换为炉排供应商的数值。功率用于 OPEX 选项卡。",
     'H_air_neuf_réch': 'H_air_neuf_réch',
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': '仪表空气',
@@ -3390,6 +3474,18 @@ export const translations = {
   // 日本語 (JAPANESE)
   // ============================================================
   ja: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "燃焼空気送風機",
+    ventPrimaire: "一次空気送風機",
+    ventSecondaire: "二次・三次空気送風機",
+    ventTaspiration: "吸込温度 [°C]",
+    ventDebitN: "湿り空気流量 [Nm³/h]",
+    ventDebitReel: "吸込流量 [m³/h]",
+    ventPression: "送風機圧力 [mmCE]",
+    ventRendement: "送風機効率 [%]",
+    ventPuissance: "電力 [kW]",
+    ventTotal: "合計電力 [kW]",
+    ventNote: "一次空気：廃棄物と補助バーナーの燃焼空気、およびパージ空気。既定の圧力は目安であり、火格子メーカーの値に置き換えてください。電力は OPEX タブに反映されます。",
     'H_air_neuf_réch': 'H_air_neuf_réch',
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': '計装空気',
@@ -3839,6 +3935,18 @@ export const translations = {
   // РУССКИЙ (RUSSIAN)
   // ============================================================
   ru: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "Вентиляторы воздуха горения",
+    ventPrimaire: "Вентилятор первичного воздуха",
+    ventSecondaire: "Вентилятор вторичного и третичного воздуха",
+    ventTaspiration: "Температура на всасывании [°C]",
+    ventDebitN: "Расход влажного воздуха [Нм³/ч]",
+    ventDebitReel: "Расход на всасывании [м³/ч]",
+    ventPression: "Давление вентилятора [мм вод. ст.]",
+    ventRendement: "КПД вентилятора [%]",
+    ventPuissance: "Электрическая мощность [кВт]",
+    ventTotal: "Суммарная электрическая мощность [кВт]",
+    ventNote: "Первичный воздух: воздух горения отходов и вспомогательной горелки, а также продувочный воздух. Давления по умолчанию — ориентировочные, их следует заменить данными поставщика решётки. Мощности передаются на вкладку OPEX.",
     'H_air_neuf_réch': 'H_air_neuf_réch',
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': 'Воздух КИП',
@@ -4288,6 +4396,18 @@ export const translations = {
   // العربية (ARABIC)
   // ============================================================
   ar: {
+    // — Ventilateurs d'air de combustion (2026-12) —
+    ventTitre: "مراوح هواء الاحتراق",
+    ventPrimaire: "مروحة الهواء الأولي",
+    ventSecondaire: "مروحة الهواء الثانوي والثالثي",
+    ventTaspiration: "درجة حرارة السحب [°C]",
+    ventDebitN: "تدفق الهواء الرطب [Nm³/h]",
+    ventDebitReel: "التدفق المسحوب [m³/h]",
+    ventPression: "ضغط المروحة [mmCE]",
+    ventRendement: "كفاءة المروحة [%]",
+    ventPuissance: "القدرة الكهربائية [kW]",
+    ventTotal: "القدرة الكهربائية الإجمالية [kW]",
+    ventNote: "الهواء الأولي: هواء احتراق النفايات والموقد المساعد وهواء الكنس. الضغوط الافتراضية تقديرية ويجب استبدالها بقيم مورد الشبكة. تُستخدم القدرات في علامة تبويب OPEX.",
     'H_air_neuf_réch': 'H_air_neuf_réch',
     // — Textes des onglets sortis du code, lot 2 (2026-11) —
     'Air instrumentation': 'هواء الأجهزة',
