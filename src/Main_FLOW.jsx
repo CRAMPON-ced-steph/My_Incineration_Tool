@@ -1,5 +1,5 @@
 /* eslint-disable react/prop-types */
-import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useRef, useMemo, useContext } from 'react';
 import {ReactFlow, Controls, Background, Panel, useNodesState, useEdgesState, addEdge, getIncomers, getOutgoers, getConnectedEdges, useReactFlow} from '@xyflow/react';
 import { Eraser } from './C_Components/EraserTool/Eraser';
 import '@xyflow/react/dist/style.css';
@@ -38,6 +38,9 @@ import DataFlowDisplay from './C_Components/DataFlowDisplay';
 import AirParasiteDisplay from './C_Components/AirParasiteDisplay';
 import GainesDisplay from './C_Components/GainesDisplay';
 import InfosGenerales from './C_Components/InfosGenerales';
+import { DroitsContext, MODULE_DU_NOEUD, noeudAutorise, modeAutorise, modePermis } from './E_Gestion_acces/droits';
+import { texteAcces } from './E_Gestion_acces/AccesGoogle_traduction';
+import { getLanguageCode } from './F_Gestion_Langues/Fonction_Traduction';
 import DashboardWindow from './G_Graphiques/Dashboard/Dashboard';
 import GlobalReport from './D_BILAN_Rapports/GlobalReport';
 import GlobalRetroReport from './D_BILAN_Rapports/GlobalRetroReport';
@@ -242,6 +245,20 @@ function Flow({
     return () => clearTimeout(id);
   }, [nodes.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [mode, setMode] = useState(() => localStorage.getItem('mode') || 'Bilan');
+  // Droits par module (mode Apps Script : lus dans le Google Sheet ; Vercel : tout est permis)
+  const droits = useContext(DroitsContext);
+  const peutChangerMode = modeAutorise('Bilan', droits) && modeAutorise('Retro bilan', droits);
+  const [alerteDroits, setAlerteDroits] = useState('');
+  useEffect(() => {
+    // Mode non autorisé (dernier mode utilisé, projet chargé…) → premier mode autorisé
+    const permis = modePermis(mode, droits);
+    if (permis && permis !== mode) setMode(permis);
+  }, [mode, droits]);
+  useEffect(() => {
+    if (!alerteDroits) return undefined;
+    const minuterie = setTimeout(() => setAlerteDroits(''), 5000);
+    return () => clearTimeout(minuterie);
+  }, [alerteDroits]);
   const [showDataFlowDisplay, setShowDataFlowDisplay] = useState(false);
   const [showGraph, setShowGraph] = useState(false);
   const [showOPEX, setShowOPEX] = useState(false);
@@ -329,8 +346,11 @@ function Flow({
   }), []);
 
   const toggleMode = useCallback(() => {
-    setMode((prevMode) => (prevMode === 'Retro bilan' ? 'Bilan' : 'Retro bilan'));
-  }, []);
+    setMode((prevMode) => {
+      const autre = prevMode === 'Retro bilan' ? 'Bilan' : 'Retro bilan';
+      return modeAutorise(autre, droits) ? autre : prevMode;
+    });
+  }, [droits]);
 
   // Liens invisibles (sortie de cheminée, nœud supprimé…) retirés dès qu'il y en a, y compris dans
   // un projet chargé : ils faussent l'ordre de calcul (voir C_Components/liens.js)
@@ -559,7 +579,9 @@ function Flow({
     const currentEdges = numeroterLiens(liensValides(nodes, edges));
     if (currentEdges !== edges) setEdges(currentEdges);
     const calculables = nodes.filter((n) => COMPOSANTS_BILAN[n.data.label]);
-    const ordre = getTopologicalOrder(nodes, currentEdges).filter((n) => COMPOSANTS_BILAN[n.data.label]);
+    // Fours d'un module non autorisé (mode Apps Script) : pas calculés, comptés comme non calculés
+    const ordre = getTopologicalOrder(nodes, currentEdges)
+      .filter((n) => COMPOSANTS_BILAN[n.data.label] && noeudAutorise(n.data.label, droits));
     if (calculables.length === 0) { batchCalcIndexRef.current = -1; return; }
 
     setSelectedNode(null); // pas de calcul concurrent du même nœud (mêmes clés localStorage)
@@ -569,10 +591,11 @@ function Flow({
     setBatchEchecs(0);
 
     let currentNodes = nodes;
-    // Nœuds d'une boucle tracée dans le schéma : pas d'ordre de calcul, comptés comme non calculés
+    // Nœuds d'une boucle tracée dans le schéma (pas d'ordre de calcul) ou d'un module non autorisé :
+    // comptés comme non calculés
     let echecs = calculables.length - ordre.length;
     if (echecs) {
-      console.warn('[Calc. All] Boucle dans le schéma, nœuds non calculés :',
+      console.warn('[Calc. All] Boucle dans le schéma ou module non autorisé, nœuds non calculés :',
         calculables.filter((n) => !ordre.some((o) => o.id === n.id)).map((n) => `${n.data.label} (${n.id})`));
     }
     for (let i = 0; i < ordre.length; i++) {
@@ -598,7 +621,7 @@ function Flow({
     setBatchEchecs(echecs);
     setBatchFinishedMsg(true);
     setTimeout(() => setBatchFinishedMsg(false), echecs ? 8000 : 3000);
-  }, [nodes, edges, mode, calculerNoeudBilan, getTopologicalOrder, setNodes, setEdges]);
+  }, [nodes, edges, mode, calculerNoeudBilan, getTopologicalOrder, setNodes, setEdges, droits]);
 
   // Ouverture d'un nœud (clic sur le schéma). En Bilan :
   // 1. le nœud déjà ouvert envoie d'abord ses résultats (comme « Retour au schéma ») ;
@@ -608,6 +631,11 @@ function Flow({
   // Un clic pendant ce calcul remplace la demande en cours ; pendant un Calc. All, ouverture directe.
   const demandeOuvertureRef = useRef(null);
   const onNodeClick = useCallback(async (event, node) => {
+    // Four d'un module non autorisé (mode Apps Script) : pas d'ouverture
+    if (!noeudAutorise(node?.data?.label, droits)) {
+      setAlerteDroits(texteAcces(getLanguageCode(currentLanguage), 'moduleRefuse', { module: MODULE_DU_NOEUD[node.data.label] }));
+      return;
+    }
     if (mode !== 'Bilan' || selectedNode?.id === node.id) { setSelectedNode(node); return; }
     if (demandeOuvertureRef.current) { demandeOuvertureRef.current = node; return; }
     if (selectedNode) {
@@ -629,7 +657,7 @@ function Flow({
       for (;;) {
         const restants = amontsACalculer(demandeOuvertureRef.current.id, getTopologicalOrder(courants, liens),
           courants, liens, { gainesActives: gainesActivesRef.current })
-          .filter((n) => COMPOSANTS_BILAN[n.data.label] && !faits.has(n.id));
+          .filter((n) => COMPOSANTS_BILAN[n.data.label] && noeudAutorise(n.data.label, droits) && !faits.has(n.id));
         if (restants.length === 0) break;
         if (!verrou) {
           verrou = true;
@@ -658,7 +686,7 @@ function Flow({
       // Nœud supprimé pendant le calcul : rien à ouvrir
       setSelectedNode(nodesRef.current.some((n) => n.id === demande.id) ? demande : null);
     }
-  }, [mode, selectedNode, calculerNoeudBilan, getTopologicalOrder, setNodes]);
+  }, [mode, selectedNode, calculerNoeudBilan, getTopologicalOrder, setNodes, droits, currentLanguage]);
 
   // Batch calculation: direct async loop — calls calculation functions directly (no hidden components)
   const handleCalculateAll = useCallback(async () => {
@@ -670,7 +698,7 @@ function Flow({
     if (currentEdges !== edges) setEdges(currentEdges);
     const topoOrder = getTopologicalOrder(nodes, currentEdges);
     const orderedNodes = [...topoOrder].reverse(); // Retro: STACK first, furnace last
-    const filtered = orderedNodes.filter(n => batchCalcMap[n.data.label]);
+    const filtered = orderedNodes.filter(n => batchCalcMap[n.data.label] && noeudAutorise(n.data.label, droits));
     if (filtered.length === 0) { batchCalcIndexRef.current = -1; return; }
 
     setBatchDoneCount(0);
@@ -754,7 +782,7 @@ function Flow({
     setBatchCalcIndex(-1);
     setBatchFinishedMsg(true);
     setTimeout(() => setBatchFinishedMsg(false), 3000);
-  }, [nodes, edges, mode, getTopologicalOrder, setNodes, setEdges, propagateResultUpstream]);
+  }, [nodes, edges, mode, getTopologicalOrder, setNodes, setEdges, propagateResultUpstream, droits]);
 
   // Données du nœud ouvert : son résultat + l'entrée reçue de son voisin amont (sinon, après un
   // premier « Retour au schéma », le nœud relirait sa propre sortie comme entrée). Mémoïsé :
@@ -770,6 +798,8 @@ function Flow({
 
   const renderParameterTab = () => {
     if (!selectedNode) return null;
+    // Nœud d'un module non autorisé (ex. sélectionné dans un projet chargé)
+    if (!noeudAutorise(selectedNode.data?.label, droits)) return null;
 
     const componentMap = mode === 'Bilan' ? COMPOSANTS_BILAN : COMPOSANTS_RETRO;
 
@@ -921,6 +951,7 @@ function Flow({
         showGraph={showGraph}
         showOPEX={showOPEX}
         onToggleMode={toggleMode}
+        peutChangerMode={peutChangerMode}
         onToggleDataFlow={() => setShowDataFlowDisplay(!showDataFlowDisplay)}
         onToggleGraph={() => setShowGraph(!showGraph)}
         onShowAirParasite={() => setShowAirParasite(true)}
@@ -1010,6 +1041,14 @@ function Flow({
                 {batchEchecs
                   ? `⚠ ${batchTotalCount - batchEchecs}/${batchTotalCount} nœuds calculés (voir la console)`
                   : `✓ ${batchTotalCount} nœuds calculés`}
+              </span>
+            )}
+            {alerteDroits && (
+              <span role="alert" style={{
+                fontSize: '12px', fontWeight: 600, color: '#b91c1c', background: '#fee2e2',
+                border: '1px solid #fca5a5', borderRadius: 12, padding: '3px 10px', whiteSpace: 'nowrap',
+              }}>
+                ⛔ {alerteDroits}
               </span>
             )}
           </Panel>

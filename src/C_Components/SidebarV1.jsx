@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import { getSidebarTranslations } from './SidebarV1_traduction';
 import { getLanguageCode } from '../F_Gestion_Langues/Fonction_Traduction';
+import { DroitsContext, noeudAutorise } from '../E_Gestion_acces/droits';
 
 const sidebarStyle = {
   container: {
@@ -71,6 +72,7 @@ const SectionComponent = ({ sectionKey, title, items, nodeColor = '#f5f5f5', nod
 
 const Sidebar = ({ onAddNode, currentLanguage = 'fr' }) => {
   const [openSection, setOpenSection] = useState(null);
+  const droits = useContext(DroitsContext);
 
   const toggleSection = (section) => {
     setOpenSection(openSection === section ? null : section);
@@ -87,9 +89,12 @@ const Sidebar = ({ onAddNode, currentLanguage = 'fr' }) => {
       nodeHoverColor: '#b71c1c',
       nodeTextColor: '#fff',
       items: [
-        { id: 'RK+SCC', label: t.addRotaryKiln },
-        { id: 'GF', label: t.addGrateFurnace },
-        { id: 'FB', label: t.addFluidizedBed },
+        // Fours non autorisés (droits du mode Apps Script) retirés de la liste
+        ...[
+          { id: 'RK+SCC', label: t.addRotaryKiln },
+          { id: 'GF', label: t.addGrateFurnace },
+          { id: 'FB', label: t.addFluidizedBed },
+        ].filter((item) => noeudAutorise(item.id, droits)),
       ],
     },
     {
@@ -165,7 +170,7 @@ const Sidebar = ({ onAddNode, currentLanguage = 'fr' }) => {
 
   return (
     <div style={sidebarStyle.container}>
-      {sections.map((section) => (
+      {sections.filter((section) => section.items.length > 0).map((section) => (
         <SectionComponent
           key={section.key}
           sectionKey={section.key}
