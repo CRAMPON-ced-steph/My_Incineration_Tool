@@ -11,7 +11,7 @@ import { GROUPES, SECTIONS, REFERENCES } from './InfosGenerales_contenu';
 // Auteur affiché dans la fenêtre, avec son titre au moment de la conception
 // (titre figé volontairement : ne pas le mettre à jour en cas d'évolution, décision de Cédric du 11/12/2026)
 export const AUTEUR = 'Cédric Crampon';
-export const TITRE_AUTEUR = 'Biosolids Thermal Technologies Direction Leader';
+export const TITRE_AUTEUR = 'Biosolids Thermal Technologies Direction Leader (2026)'; // daté : titre au moment de la conception
 
 // Date et commit de la version, injectés au build par vite.config.js (absents avec un autre serveur de test)
 const BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : null;
