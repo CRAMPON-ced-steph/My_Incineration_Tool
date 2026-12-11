@@ -31,6 +31,7 @@ function DropdownMenu({
   onShowDashboard,
   onShowGaines,
   onShowInfos,
+  peutChangerMode = true,
   onShowEmailManagement,
   onToggleOPEX,
   onSaveProject,
@@ -276,12 +277,16 @@ function DropdownMenu({
   ];
 
   const menuItems = [
-    {
-      id: 'mode',
-      label: translate(mode === 'Bilan' ? 'Retro bilan' : 'Bilan'),
-      onClick: onToggleMode,
-      backgroundColor: mode === 'Bilan' ? '#4CAF50' : '#2196F3',
-    },
+    // Changement de mode : seulement si les deux modes sont autorisés (droits du mode Apps Script)
+    ...(peutChangerMode
+      ? [{
+          id: 'mode',
+          label: translate(mode === 'Bilan' ? 'Retro bilan' : 'Bilan'),
+          onClick: onToggleMode,
+          backgroundColor: mode === 'Bilan' ? '#4CAF50' : '#2196F3',
+        }]
+      : []
+    ),
     // "Show Combined Data" et "Air parasite" : masqués en mode Bilan
     ...(mode !== 'Bilan'
       ? [{
@@ -376,12 +381,16 @@ function DropdownMenu({
       onClick: onShowInfos,
       backgroundColor: COLORS.NAVY,
     },
-    {
-      id: 'logout',
-      label: translate('Logout'),
-      onClick: onLogout,
-      backgroundColor: COLORS.CHOCOLATE,
-    }
+    // Déconnexion : absente en mode Apps Script (identité = compte Google)
+    ...(onLogout
+      ? [{
+          id: 'logout',
+          label: translate('Logout'),
+          onClick: onLogout,
+          backgroundColor: COLORS.CHOCOLATE,
+        }]
+      : []
+    ),
   ];
 
   const handleItemClick = (onClick) => {

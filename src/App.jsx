@@ -15,6 +15,11 @@ import { EMAILS_CONFIG } from './E_Gestion_acces/ListeEmailAccess';
 
 // Import du service OPEX
 import { writeDefaultsToStorage, initFromStorage } from './A_Transverse_fonction/opexDataService';
+// Mode Apps Script (environnement Google professionnel) : identité Google et droits par module
+import AccesGoogle from './E_Gestion_acces/AccesGoogle';
+import { texteAcces } from './E_Gestion_acces/AccesGoogle_traduction';
+import { DroitsContext, estDansAppsScript, appelerAppsScript, lireAcces, modePermis } from './E_Gestion_acces/droits';
+import { getLanguageCode } from './F_Gestion_Langues/Fonction_Traduction';
 
 const adminEmail = "Cr@ph@el_2014!!";
 
@@ -81,6 +86,56 @@ function App() {
   const [authorizedEmails, setAuthorizedEmails] = useState(() => getAuthorizedEmails([]));
   const [currentUser, setCurrentUser] = useState(localStorage.getItem("authorizedEmail") || "");
 
+  // ── Mode Apps Script : page servie par HtmlService (google.script.run présent) ──
+  // Identité = compte Google (checkUserAccess du script), droits par module lus dans le Sheet.
+  // Sous Vercel, rien ne change : contrôle par e-mail saisi, tous les modules ouverts.
+  const [dansAppsScript] = useState(estDansAppsScript);
+  const [accesGoogle, setAccesGoogle] = useState({ etat: 'CHARGEMENT', email: '', estAdmin: false, sheetUrl: '', droits: null });
+  const [envoiDemande, setEnvoiDemande] = useState(false);
+  const [messageDemande, setMessageDemande] = useState('');
+  const langueAcces = getLanguageCode(localStorage.getItem('selectedLanguage') || 'fr');
+
+  const verifierAccesGoogle = () => {
+    setAccesGoogle((a) => ({ ...a, etat: 'CHARGEMENT' }));
+    setMessageDemande('');
+    appelerAppsScript('checkUserAccess')
+      .then((reponse) => {
+        const acces = lireAcces(reponse);
+        let etat = acces.status;
+        if (!acces.email && etat !== 'APPROVED') etat = 'UNAUTHENTICATED';
+        if (etat === 'APPROVED' && !modePermis('Bilan', acces.droits)) etat = 'AUCUN_MODE';
+        setAccesGoogle({ ...acces, etat });
+      })
+      .catch((err) => {
+        console.error('checkUserAccess :', err);
+        setAccesGoogle((a) => ({ ...a, etat: 'ERROR' }));
+      });
+  };
+
+  // Demande d'accès pour le compte Google connecté (e-mail lu par checkUserAccess, donc celui de la session)
+  const demanderAccesGoogle = () => {
+    setEnvoiDemande(true);
+    setMessageDemande('');
+    appelerAppsScript('requestAccess', accesGoogle.email)
+      .then((res) => {
+        if (res && res.success) {
+          setMessageDemande(texteAcces(langueAcces, 'demandeEnregistree'));
+          setAccesGoogle((a) => ({ ...a, etat: 'PENDING' }));
+        } else {
+          setMessageDemande((res && res.message) || texteAcces(langueAcces, 'erreurEnvoi'));
+        }
+      })
+      .catch((err) => {
+        console.error('requestAccess :', err);
+        setMessageDemande(texteAcces(langueAcces, 'erreurEnvoi'));
+      })
+      .finally(() => setEnvoiDemande(false));
+  };
+
+  useEffect(() => {
+    if (dansAppsScript) verifierAccesGoogle();
+  }, [dansAppsScript]); // une seule fois au chargement (dansAppsScript ne change pas)
+
   // Refs pour lire les valeurs courantes dans le callback du polling
   const isAuthorizedRef = useRef(isAuthorized);
   const currentUserRef  = useRef(currentUser);
@@ -96,6 +151,8 @@ function App() {
 
   // Fetch initial + polling toutes les 60 s
   useEffect(() => {
+    // Mode Apps Script : pas de liste d'e-mails (droits lus par checkUserAccess)
+    if (dansAppsScript) { setSheetLoading(false); return undefined; }
     const fetchSheetEmails = async () => {
       try {
         const data   = await fetchJsonp(APPS_SCRIPT_URL);
@@ -129,7 +186,7 @@ function App() {
 
   // Auto-login après chargement initial du sheet
   useEffect(() => {
-    if (sheetLoading) return;
+    if (sheetLoading || dansAppsScript) return;
     const savedEmail      = localStorage.getItem("authorizedEmail");
     const savedValidUntil = localStorage.getItem("authorizedEmailValidUntil");
 
@@ -159,6 +216,39 @@ function App() {
       setCurrentUser(email);
     }
   };
+
+  // ── Mode Apps Script ──
+  if (dansAppsScript) {
+    if (accesGoogle.etat !== 'APPROVED') {
+      return (
+        <AccesGoogle
+          lang={langueAcces}
+          etat={accesGoogle.etat}
+          email={accesGoogle.email}
+          envoi={envoiDemande}
+          message={messageDemande}
+          onDemander={demanderAccesGoogle}
+          onReessayer={verifierAccesGoogle}
+        />
+      );
+    }
+    return (
+      <DroitsContext.Provider value={accesGoogle.droits}>
+        <ReactFlowProvider>
+          <Flow
+            currentUser={accesGoogle.email}
+            adminEmail={accesGoogle.estAdmin ? accesGoogle.email : null}
+            authorizedEmails={[]}
+            onUpdateEmails={() => {}}
+            // Admin : « Gérer Utilisateurs » ouvre le Google Sheet des accès
+            onShowEmailManagement={() => { if (accesGoogle.sheetUrl) window.open(accesGoogle.sheetUrl, '_blank', 'noopener,noreferrer'); }}
+            // Pas de déconnexion : l'identité est celle du compte Google
+            onLogout={null}
+          />
+        </ReactFlowProvider>
+      </DroitsContext.Provider>
+    );
+  }
 
   if (sheetLoading) {
     return (
