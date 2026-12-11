@@ -162,7 +162,7 @@ function App() {
 
   if (sheetLoading) {
     return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '12px', color: '#666' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', flexDirection: 'column', gap: '12px', color: '#666' }}>
         <div style={{ fontSize: '16px' }}>Chargement des accès...</div>
       </div>
     );
