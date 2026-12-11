@@ -195,6 +195,13 @@ ReactFlow's default is `0 0 0 0.5px`. Adjust the third value (`1.5px`) to change
 - Ne rien mettre en `height: 100vh` dans `#app` : la page redéborde. Écran de connexion et « Chargement des accès » : `height: '100%'`. Bouton de langue (`togglechoice.jsx`) : enveloppe en `height: '100%'` de `.btn-position` (`top: 0; bottom: 0`), bouton à `top: -50` pour rester dans la bannière.
 - Les fenêtres d'équipement et le panneau OPEX restent plus hauts que l'écran (défilement de la page, comme avant).
 
+### Fenêtre « Informations générales » (2026-12-11, demande de Cédric)
+
+Bouton du menu du canevas (`MenuDeroulant.jsx`, clé `'Infos'`, avant Déconnexion) → `C_Components/InfosGenerales.jsx` : type d'outil, date de la version, « Conçu et programmé par » (`AUTEUR`, en tête du fichier), version, puis pour chaque nœud du mode Bilan les grandeurs calculées avec leur **formule** et leur **source**, et une liste de références.
+- Date et version injectées au build par `vite.config.js` (`define: __APP_BUILD__` = `{ date, commit }`) : date du build, commit court (`VERCEL_GIT_COMMIT_SHA` sur Vercel, sinon `git rev-parse`). Lues par `typeof __APP_BUILD__ !== 'undefined'` : un autre serveur sans `define` affiche « non disponible ».
+- Contenu : `C_Components/InfosGenerales_contenu.js` (`SECTIONS`, `REFERENCES`), inventaire fait dans le code le 11/12/2026, en français et en anglais (les autres langues affichent l'anglais, signalé par `noteLangue`). Libellés : `InfosGenerales_traduction.js` (10 langues) ; titres de groupes repris de `SidebarV1_traduction`.
+- **Quand une formule change dans un onglet, mettre à jour la ligne correspondante de `InfosGenerales_contenu.js`.** Nouvel équipement : y ajouter sa section. Source « Outil » = choix de l'auteur, sans référence dans le code ; ne pas attribuer une formule à un auteur que le code ne cite pas sans l'avoir vérifié (ex. PCI du four rotatif : « source non indiquée dans le code »).
+
 ### Anti-pattern : ne JAMAIS définir un composant React à l'intérieur d'un autre composant
 
 ```jsx

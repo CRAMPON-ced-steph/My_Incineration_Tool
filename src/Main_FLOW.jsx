@@ -37,6 +37,7 @@ import LinearGraph from './G_Graphiques/Combustion_diagramme/LinearGraph';
 import DataFlowDisplay from './C_Components/DataFlowDisplay';
 import AirParasiteDisplay from './C_Components/AirParasiteDisplay';
 import GainesDisplay from './C_Components/GainesDisplay';
+import InfosGenerales from './C_Components/InfosGenerales';
 import DashboardWindow from './G_Graphiques/Dashboard/Dashboard';
 import GlobalReport from './D_BILAN_Rapports/GlobalReport';
 import GlobalRetroReport from './D_BILAN_Rapports/GlobalRetroReport';
@@ -250,6 +251,7 @@ function Flow({
   // Les paramètres de chaque gaine sont dans edge.data.gaine ; le choix « prise en compte »
   // est gardé dans localStorage et enregistré avec le projet.
   const [showGaines, setShowGaines] = useState(false);
+  const [showInfos, setShowInfos] = useState(false);
   const [gainesActives, setGainesActives] = useState(() => localStorage.getItem('gaines_actives') === 'true');
   const gainesActivesRef = useRef(gainesActives);
   gainesActivesRef.current = gainesActives;
@@ -924,6 +926,7 @@ function Flow({
         onShowAirParasite={() => setShowAirParasite(true)}
         onShowDashboard={() => setShowDashboard(true)}
         onShowGaines={() => setShowGaines(true)}
+        onShowInfos={() => setShowInfos(true)}
         onShowEmailManagement={onShowEmailManagement}
         onToggleOPEX={toggleOPEX}
         onSaveProject={handleSaveProject}
@@ -1041,6 +1044,13 @@ function Flow({
           onClose={() => setShowAirParasite(false)}
           nodes={nodes}
           edges={edges}
+          currentLanguage={currentLanguage}
+        />
+      )}
+
+      {showInfos && (
+        <InfosGenerales
+          onClose={() => setShowInfos(false)}
           currentLanguage={currentLanguage}
         />
       )}
