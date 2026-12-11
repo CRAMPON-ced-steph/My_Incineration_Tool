@@ -126,6 +126,7 @@ const InfosGenerales = ({ onClose, currentLanguage = 'fr' }) => {
         {t.sourcesTitre}
         {t.noteLangue && <span style={styles.noteLangue}> — {t.noteLangue}</span>}
       </div>
+      <p style={styles.introSources}>{t.introSources}</p>
 
       <div style={styles.corps}>
         <nav style={styles.navigation}>
@@ -176,6 +177,7 @@ const styles = {
   infoValeur: { padding: '5px 0', verticalAlign: 'top' },
   sousTitre: { fontSize: 15, fontWeight: 700, color: '#1a3a6b', borderTop: '1px solid #e5e7eb', paddingTop: 10, marginBottom: 8 },
   noteLangue: { fontSize: 12, fontWeight: 400, color: '#6b7280', fontStyle: 'italic' },
+  introSources: { margin: '0 0 10px', fontSize: 13, color: '#374151', lineHeight: 1.45 },
   corps: { flex: 1, minHeight: 0, display: 'flex', gap: 16 },
   navigation: { flex: '0 0 250px', overflowY: 'auto', borderInlineEnd: '1px solid #e5e7eb', paddingInlineEnd: 8 },
   groupe: { marginBottom: 10 },
