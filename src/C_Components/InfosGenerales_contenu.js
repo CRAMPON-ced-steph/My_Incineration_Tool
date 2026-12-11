@@ -13,7 +13,7 @@
 const L = (fr, en) => ({ fr, en });
 
 // Libellés de source réutilisés
-const PYRO = L('Pyrofluid V4.5 (Veolia)', 'Pyrofluid V4.5 (Veolia)');
+const PYRO = L('Guide Pyrofluid Veolia', 'Pyrofluid Veolia guide');
 const NIST = L('NIST Chemistry WebBook, équation de Shomate', 'NIST Chemistry WebBook, Shomate equation');
 const IAPWS = L('IAPWS-IF97', 'IAPWS-IF97');
 const OUTIL = L('Outil (choix de l\'auteur)', 'Tool (author\'s choice)');
