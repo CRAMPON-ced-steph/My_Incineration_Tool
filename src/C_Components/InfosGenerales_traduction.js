@@ -4,6 +4,7 @@
 
 export const traductionsInfos = {
   fr: {
+    introSources: "Ci-dessous sont présentées toutes les sources que l'auteur a utilisées pour programmer le modèle : pour chaque nœud, la formule retenue pour chaque grandeur calculée et son origine.",
     groupeCommuns: 'Méthodes communes',
     groupeReferences: 'Références',
     titre: 'Informations générales',
@@ -21,6 +22,7 @@ export const traductionsInfos = {
     nonDisponible: 'non disponible (version locale)',
   },
   en: {
+    introSources: "Below are all the sources the author used to program the model: for each node, the formula used for each calculated quantity and where it comes from.",
     groupeCommuns: 'Common methods',
     groupeReferences: 'References',
     titre: 'General information',
@@ -38,6 +40,7 @@ export const traductionsInfos = {
     nonDisponible: 'not available (local version)',
   },
   es: {
+    introSources: "A continuación se presentan todas las fuentes que el autor utilizó para programar el modelo: para cada nodo, la fórmula empleada para cada magnitud calculada y su origen.",
     groupeCommuns: 'Métodos comunes',
     groupeReferences: 'Referencias',
     titre: 'Información general',
@@ -55,6 +58,7 @@ export const traductionsInfos = {
     nonDisponible: 'no disponible (versión local)',
   },
   de: {
+    introSources: "Im Folgenden sind alle Quellen aufgeführt, die der Autor für die Programmierung des Modells verwendet hat: für jeden Knoten die für jede berechnete Größe verwendete Formel und ihre Herkunft.",
     groupeCommuns: 'Gemeinsame Methoden',
     groupeReferences: 'Quellenverzeichnis',
     titre: 'Allgemeine Informationen',
@@ -72,6 +76,7 @@ export const traductionsInfos = {
     nonDisponible: 'nicht verfügbar (lokale Version)',
   },
   it: {
+    introSources: "Di seguito sono riportate tutte le fonti utilizzate dall'autore per programmare il modello: per ogni nodo, la formula adottata per ciascuna grandezza calcolata e la sua origine.",
     groupeCommuns: 'Metodi comuni',
     groupeReferences: 'Riferimenti',
     titre: 'Informazioni generali',
@@ -89,6 +94,7 @@ export const traductionsInfos = {
     nonDisponible: 'non disponibile (versione locale)',
   },
   pt: {
+    introSources: "A seguir são apresentadas todas as fontes que o autor utilizou para programar o modelo: para cada nó, a fórmula adotada para cada grandeza calculada e a sua origem.",
     groupeCommuns: 'Métodos comuns',
     groupeReferences: 'Referências',
     titre: 'Informações gerais',
@@ -106,6 +112,7 @@ export const traductionsInfos = {
     nonDisponible: 'não disponível (versão local)',
   },
   ar: {
+    introSources: "فيما يلي جميع المصادر التي استخدمها المؤلف لبرمجة النموذج: لكل عقدة، المعادلة المعتمدة لكل كمية محسوبة ومصدرها.",
     groupeCommuns: 'الطرق المشتركة',
     groupeReferences: 'المراجع',
     titre: 'معلومات عامة',
@@ -123,6 +130,7 @@ export const traductionsInfos = {
     nonDisponible: 'غير متاح (نسخة محلية)',
   },
   ru: {
+    introSources: "Ниже приведены все источники, которые автор использовал при программировании модели: для каждого узла — формула, принятая для каждой рассчитываемой величины, и её происхождение.",
     groupeCommuns: 'Общие методы',
     groupeReferences: 'Литература',
     titre: 'Общая информация',
@@ -140,6 +148,7 @@ export const traductionsInfos = {
     nonDisponible: 'недоступно (локальная версия)',
   },
   ja: {
+    introSources: "以下に、作成者がモデルのプログラミングに使用したすべての出典を示します。ノードごとに、各計算量に用いた計算式とその出典を記載しています。",
     groupeCommuns: '共通の手法',
     groupeReferences: '参考文献',
     titre: '一般情報',
@@ -157,6 +166,7 @@ export const traductionsInfos = {
     nonDisponible: '利用不可（ローカル版）',
   },
   zh: {
+    introSources: "以下列出作者编写该模型时使用的全部来源：对每个节点，列出各计算量所采用的公式及其出处。",
     groupeCommuns: '通用方法',
     groupeReferences: '参考文献',
     titre: '一般信息',
