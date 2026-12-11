@@ -13,7 +13,7 @@
 const L = (fr, en) => ({ fr, en });
 
 // Libellés de source réutilisés
-const PYRO = L('Pyrofluid V4.5 (Veolia)', 'Pyrofluid V4.5 (Veolia)');
+const PYRO = L('Guide Pyrofluid Veolia', 'Pyrofluid Veolia guide');
 const NIST = L('NIST Chemistry WebBook, équation de Shomate', 'NIST Chemistry WebBook, Shomate equation');
 const IAPWS = L('IAPWS-IF97', 'IAPWS-IF97');
 const OUTIL = L('Outil (choix de l\'auteur)', 'Tool (author\'s choice)');
@@ -566,8 +566,6 @@ export const SECTIONS = [
 
 // ─── Références ─────────────────────────────────────────────────────────────
 export const REFERENCES = [
-  L('Pyrofluid V4.5 — logiciel Veolia de dimensionnement des fours à lit fluidisé.',
-    'Pyrofluid V4.5 — Veolia fluidized bed furnace sizing software.'),
   L('Veolia Water Technologies — Généralités Pyrofluid VWT-EM-GCG-0037 Rev C ; formules de chaudronnerie VWT-EM-GCE-0310 Rev C ; HTFB Design Sheet V1.',
     'Veolia Water Technologies — Pyrofluid general document VWT-EM-GCG-0037 Rev C; plate-work formulas VWT-EM-GCE-0310 Rev C; HTFB Design Sheet V1.'),
   L('Perry\'s Chemical Engineers\' Handbook — équation de Jarosz du PCI (modifiée, reprise de Pyrofluid).',
