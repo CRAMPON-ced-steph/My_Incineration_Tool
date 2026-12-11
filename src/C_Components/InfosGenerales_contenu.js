@@ -463,8 +463,11 @@ export const SECTIONS = [
     nom: L('Ventilateur de tirage', 'Induced draft fan'),
     lignes: [
       l(L('Puissance électrique', 'Electric power'),
-        L('P = Q × ΔP / η_ventilateur / (η_moteur × η_transmission) × coefficient de sécurité', 'P = Q × ΔP / η_fan / (η_motor × η_drive) × safety factor'),
+        L('P = Q × ΔP / η_ventilateur / (η_moteur × η_transmission) × coefficient de sécurité ; Q = débit réel à l\'aspiration (P et T d\'entrée)', 'P = Q × ΔP / η_fan / (η_motor × η_drive) × safety factor; Q = actual flow at the suction (inlet P and T)'),
         L('Loi des ventilateurs', 'Fan law')),
+      l(L('Échauffement des fumées', 'Flue gas temperature rise'),
+        L('H(T_sortie) = H(T_entrée) + puissance mécanique', 'H(T_out) = H(T_in) + mechanical power'),
+        BILAN_H),
     ],
   },
   {

@@ -195,6 +195,10 @@ ReactFlow's default is `0 0 0 0.5px`. Adjust the third value (`1.5px`) to change
 - Ne rien mettre en `height: 100vh` dans `#app` : la page redéborde. Écran de connexion et « Chargement des accès » : `height: '100%'`. Bouton de langue (`togglechoice.jsx`) : enveloppe en `height: '100%'` de `.btn-position` (`top: 0; bottom: 0`), bouton à `top: -50` pour rester dans la bannière.
 - Les fenêtres d'équipement et le panneau OPEX restent plus hauts que l'écran (défilement de la page, comme avant).
 
+### Ventilateur de tirage — débit réel (2026-12-11)
+
+`Y_BILAN/IDFAN/1_IDFAN_Flue_gas1_ML.jsx` : débit à l'aspiration = `coeff_Nm3_to_m3(P_inlet, T_IN)` × débit normal (signature `coeff_Nm3_to_m3(P [mmCE], T [°C])` ; avant : arguments inversés, débit ≈ débit normal, puissance sous-estimée de ≈ 42 % à 200 °C et ≈ 62 % à 400 °C). Température de sortie : H(T_sortie) = H(T_entrée) + puissance mécanique, enthalpies NIST (`h_fumee`, `TEMP_FUMEE`), plus de Cp constants. Le mode Retro (`Z_RETRO/IDFAN`) avait déjà l'ordre correct.
+
 ### Fenêtre « Informations générales » (2026-12-11, demande de Cédric)
 
 Bouton du menu du canevas (`MenuDeroulant.jsx`, clé `'Infos'`, avant Déconnexion) → `C_Components/InfosGenerales.jsx` : type d'outil, date de la version, « Conçu et programmé par » (`AUTEUR`, en tête du fichier), version, puis pour chaque nœud du mode Bilan les grandeurs calculées avec leur **formule** et leur **source**, et une liste de références.

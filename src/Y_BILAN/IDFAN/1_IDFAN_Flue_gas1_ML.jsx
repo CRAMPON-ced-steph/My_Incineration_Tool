@@ -6,6 +6,7 @@ import { getLanguageCode } from '../../F_Gestion_Langues/Fonction_Traduction';
 import { translations } from './IDFAN_traduction';
 
 import { fmt } from '../../A_Transverse_fonction/formatNumber';
+import { h_fumee, TEMP_FUMEE } from '../../A_Transverse_fonction/enthalpy_mix_gas';
 const IDFANFlueGasParameters = ({ innerData, upstreamT_IN, upstreamFG_IN, upstreamP_IN, currentLanguage = 'fr', nodeId }) => {
   const initialEmissions_IDFAN = {
     'Electrical yield [%]': 70,
@@ -79,7 +80,9 @@ const IDFANFlueGasParameters = ({ innerData, upstreamT_IN, upstreamFG_IN, upstre
   const FG_N2_Nm3_h = N2_kg_m3(FG_N2_kg_h);
 
   const FG_humide_tot_Nm3_h = FG_CO2_Nm3_h + FG_H2O_Nm3_h + FG_O2_Nm3_h + FG_N2_Nm3_h;
-  const FG_humide_CONV = coeff_Nm3_to_m3(T_IN, 0) * FG_humide_tot_Nm3_h;
+  // Débit réel à l'aspiration (P entrée [mmCE], T entrée). Avant le 11/12/2026 : arguments inversés
+  // coeff_Nm3_to_m3(T_IN, 0) → débit ≈ débit normal, puissance sous-estimée (≈ −42 % à 200 °C).
+  const FG_humide_CONV = coeff_Nm3_to_m3(P_inlet, T_IN) * FG_humide_tot_Nm3_h;
 
   // Calcul avec les rendements sélectionnés
   const eta_ventilateur = fanConfigs[fanType].efficiency;
@@ -98,37 +101,24 @@ const IDFANFlueGasParameters = ({ innerData, upstreamT_IN, upstreamFG_IN, upstre
   // Calcul des pertes thermiques
   const debit_massique_kg_s = (FG_CO2_kg_h + FG_H2O_kg_h + FG_O2_kg_h + FG_N2_kg_h) / 3600;
   
-  // Fractions massiques pour Cp du mélange
-  const debit_total = FG_CO2_kg_h + FG_H2O_kg_h + FG_O2_kg_h + FG_N2_kg_h;
-  const x_CO2 = debit_total > 0 ? FG_CO2_kg_h / debit_total : 0;
-  const x_H2O = debit_total > 0 ? FG_H2O_kg_h / debit_total : 0;
-  const x_O2 = debit_total > 0 ? FG_O2_kg_h / debit_total : 0;
-  const x_N2 = debit_total > 0 ? FG_N2_kg_h / debit_total : 0;
-
-  // Capacités calorifiques (kJ/kg/K)
-  const Cp_CO2 = 1.15;
-  const Cp_H2O = 2.1;
-  const Cp_O2 = 1.05;
-  const Cp_N2 = 1.15;
-
-  const Cp_melange = x_CO2 * Cp_CO2 + x_H2O * Cp_H2O + x_O2 * Cp_O2 + x_N2 * Cp_N2;
 
   // Puissance transmise aux fumées = TOUTE la puissance mécanique à l'arbre.
   // L'énergie de pression (ΔP·Qv) ajoutée au gaz se dissipe elle-même en chaleur
   // par frottement (dans le ventilateur puis les pertes de charge aval) ; comme le
   // modèle de nœuds ne suit pas la pression comme énergie séparée, tout le travail
-  // d'arbre finit en enthalpie gaz : ΔT = P_méca/(ṁ·Cp) ≈ ΔP/(ρ·Cp·η_fan).
+  // d'arbre finit en enthalpie gaz : H(T_sortie) = H(T_entrée) + P_méca.
   const P_vers_fumees = P_mecanique_kW;
 
   // Pertes vers l'ambiance (moteur + transmission hors veine gaz)
   const P_vers_ambiance = P_elec_brute_kW * (1 - eta_moteur * eta_transmission);
 
-  // Élévation de température des fumées [°C] — P [kW] / (ṁ [kg/s] · Cp [kJ/kg·K])
-  const delta_T_fumees = debit_massique_kg_s > 0 && Cp_melange > 0 ?
-    P_vers_fumees / (debit_massique_kg_s * Cp_melange) : 0;
-
-  // Température de sortie : T_in + échauffement ventilateur
-  const T_out = T_in + delta_T_fumees;
+  // Température de sortie : bilan enthalpique avec les enthalpies NIST des fumées (comme les autres nœuds),
+  // H en kJ/h (débits en kg/h), P en kW × 3 600. Avant le 11/12/2026 : Cp constants (N2 1,15 kJ/kg/K).
+  const H_entree_kJ_h = h_fumee(T_in, FG_CO2_kg_h, FG_H2O_kg_h, FG_N2_kg_h, FG_O2_kg_h);
+  const T_out = debit_massique_kg_s > 0
+    ? TEMP_FUMEE(H_entree_kJ_h + P_vers_fumees * 3600, FG_CO2_kg_h, FG_H2O_kg_h, FG_N2_kg_h, FG_O2_kg_h)
+    : T_in;
+  const delta_T_fumees = T_out - T_in;
 
   // Update innerData with calculated values
   if (innerData) {
