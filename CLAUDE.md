@@ -189,6 +189,12 @@ ReactFlow's default is `0 0 0 0.5px`. Adjust the third value (`1.5px`) to change
 
 `cadre_pour_onglet` limite un onglet à 800 px. Un onglet à deux colonnes ou avec une image utilise `className="cadre_pour_onglet cadre_large"` (`src/index.css`) : fenêtre de 1 240 px, réduite à la place disponible sur un petit écran. Appliqué le 10/12/2026 aux onglets Design de SATURATOR, QUENCH, QUENCHsimple et à la tour de lavage (tableaux et champs hors cadre avant). Y mettre des colonnes qui passent à la ligne (`flexWrap: 'wrap'`, `repeat(auto-fit, minmax(…))`) et des champs qui peuvent rétrécir.
 
+### Hauteur de la fenêtre principale (2026-12-11)
+
+`#app` (`src/index.css`) tient dans l'écran : `box-sizing: border-box`, hauteur `calc(100dvh - 60px)` (repli `100vh`), `margin-top: 60px` = hauteur de la bannière bleue fixe `.app-banner`. Avant : `100vh` + 40 px de marge + 10 px de bordure → page plus haute de 50 px (et plus large de 10 px) que l'écran, barre de défilement sur la page d'accueil, haut du canevas caché sous la bannière. Changer la hauteur de la bannière ⇒ changer ces deux valeurs.
+- Ne rien mettre en `height: 100vh` dans `#app` : la page redéborde. Écran de connexion et « Chargement des accès » : `height: '100%'`. Bouton de langue (`togglechoice.jsx`) : enveloppe en `height: '100%'` de `.btn-position` (`top: 0; bottom: 0`), bouton à `top: -50` pour rester dans la bannière.
+- Les fenêtres d'équipement et le panneau OPEX restent plus hauts que l'écran (défilement de la page, comme avant).
+
 ### Anti-pattern : ne JAMAIS définir un composant React à l'intérieur d'un autre composant
 
 ```jsx

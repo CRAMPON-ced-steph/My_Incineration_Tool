@@ -34,7 +34,7 @@ function EmailVerification({ onAuthorize, authorizedEmails = [] }) {
   };
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
       <div style={{ textAlign: 'center', padding: '20px', border: '1px solid #ccc', borderRadius: '8px' }}>
         <h2>{t.restrictedAccess}</h2>
         <form onSubmit={handleSubmit} style={{ marginTop: '10px' }}>

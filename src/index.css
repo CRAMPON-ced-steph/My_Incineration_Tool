@@ -66,12 +66,17 @@ body {
   text-transform: uppercase;
 }
 
-/*Bordure cadre rouge entourant la zone de travail*/
+/*Bordure cadre rouge entourant la zone de travail.
+  La fenêtre tient dans l'écran : hauteur de l'écran moins la bannière bleue
+  fixe (60 px), bordure comprise (box-sizing). Avant : 100vh + 40 px de marge
+  + 10 px de bordure, soit 50 px de trop (barre de défilement à droite). */
 #app {
-  width: 100vw;
-  height: 100vh;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(100vh - 60px);
+  height: calc(100dvh - 60px); /* navigateurs récents : hauteur réellement visible */
   border: 5px solid #8B0000; /* Rouge foncé */
-  margin-top: 40px; /* Pour laisser de l'espace pour l'image */
+  margin-top: 60px; /* sous la bannière bleue fixe (.app-banner, 60 px) */
 }
 
 /* container box définit la couleur des fenetres de paramètres du retro bilan  background: rgb(149, 152, 179); */
@@ -346,6 +351,8 @@ BOUTON POUR LES AIRS PARASITES
 
     .btn-position {
       position: absolute;
+      top: 0;
+      bottom: 0; /* hauteur du canevas : ne dépasse plus en bas de l'écran */
       left: -180px;
       z-index: 1000;
     }

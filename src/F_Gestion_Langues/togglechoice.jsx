@@ -53,7 +53,7 @@ const Toggle10Choices = ({ currentLanguage, onLanguageChange }) => {
     const currentIndex = options.indexOf(currentLanguage);
     return {
       onClick: toggleMode,
-      top: -30,
+      top: -50, // dans la bannière bleue (le canevas commence 60 px sous le haut de l'écran)
       left: 0,
       label: displayLabels[currentLanguage] || currentLanguage,
       backgroundColor: colors[currentIndex] || colors[0], // Fallback au cas où
@@ -63,7 +63,7 @@ const Toggle10Choices = ({ currentLanguage, onLanguageChange }) => {
   const buttonConfig = getButtonConfig();
   
   return (
-    <div style={{ width: '100%', height: '100vh', backgroundColor: '#f3f4f6', position: 'relative' }}>
+    <div style={{ width: '100%', height: '100%', backgroundColor: '#f3f4f6', position: 'relative' }}>
       {/* Bouton principal */}
       <button
         onClick={buttonConfig.onClick}
