@@ -14,6 +14,7 @@ const COLORS = {
   TEAL: '#008080', // Couleur pour le screenshot
   DARKORANGE: '#FF8C00', // Couleur pour l'édition de rapport
   SLATEGRAY: '#607D8B', // Couleur pour Air parasite
+  NAVY: '#1a3a6b', // Informations générales
 };
 
 function DropdownMenu({ 
@@ -29,6 +30,7 @@ function DropdownMenu({
   onShowAirParasite,
   onShowDashboard,
   onShowGaines,
+  onShowInfos,
   onShowEmailManagement,
   onToggleOPEX,
   onSaveProject,
@@ -54,6 +56,7 @@ function DropdownMenu({
         'Air parasite': 'Air parasite',
         'Consommations': 'Consommations',
         'Gaines': 'Gaines de fumées',
+        'Infos': 'Informations générales',
         'Gérer Utilisateurs': 'Gérer Utilisateurs',
         'Fermer OPEX': 'Fermer OPEX',
         'Ouvrir OPEX': 'Ouvrir OPEX',
@@ -74,6 +77,7 @@ function DropdownMenu({
         'Air parasite': 'Parasitic Air',
         'Consommations': 'Consumption',
         'Gaines': 'Flue gas ducts',
+        'Infos': 'General information',
         'Gérer Utilisateurs': 'Manage Users',
         'Fermer OPEX': 'Close OPEX',
         'Ouvrir OPEX': 'Open OPEX',
@@ -94,6 +98,7 @@ function DropdownMenu({
         'Air parasite': 'Falschluft',
         'Consommations': 'Verbrauch',
         'Gaines': 'Rauchgaskanäle',
+        'Infos': 'Allgemeine Informationen',
         'Gérer Utilisateurs': 'Benutzer verwalten',
         'Fermer OPEX': 'OPEX schließen',
         'Ouvrir OPEX': 'OPEX öffnen',
@@ -114,6 +119,7 @@ function DropdownMenu({
         'Air parasite': 'Aire parásito',
         'Consommations': 'Consumos',
         'Gaines': 'Conductos de humos',
+        'Infos': 'Información general',
         'Gérer Utilisateurs': 'Gestionar Usuarios',
         'Fermer OPEX': 'Cerrar OPEX',
         'Ouvrir OPEX': 'Abrir OPEX',
@@ -134,6 +140,7 @@ function DropdownMenu({
         'Air parasite': 'Aria parassita',
         'Consommations': 'Consumi',
         'Gaines': 'Condotti fumi',
+        'Infos': 'Informazioni generali',
         'Gérer Utilisateurs': 'Gestisci Utenti',
         'Fermer OPEX': 'Chiudi OPEX',
         'Ouvrir OPEX': 'Apri OPEX',
@@ -154,6 +161,7 @@ function DropdownMenu({
         'Air parasite': 'Ar parasita',
         'Consommations': 'Consumos',
         'Gaines': 'Dutos de gases',
+        'Infos': 'Informações gerais',
         'Gérer Utilisateurs': 'Gerenciar Usuários',
         'Fermer OPEX': 'Fechar OPEX',
         'Ouvrir OPEX': 'Abrir OPEX',
@@ -174,6 +182,7 @@ function DropdownMenu({
         'Air parasite': 'Паразитный воздух',
         'Consommations': 'Потребление',
         'Gaines': 'Газоходы',
+        'Infos': 'Общая информация',
         'Gérer Utilisateurs': 'Управление пользователями',
         'Fermer OPEX': 'Закрыть OPEX',
         'Ouvrir OPEX': 'Открыть OPEX',
@@ -194,6 +203,7 @@ function DropdownMenu({
         'Air parasite': '寄生空气',
         'Consommations': '消耗量',
         'Gaines': '烟道',
+        'Infos': '一般信息',
         'Gérer Utilisateurs': '管理用户',
         'Fermer OPEX': '关闭运营成本',
         'Ouvrir OPEX': '打开运营成本',
@@ -214,6 +224,7 @@ function DropdownMenu({
         'Air parasite': '寄生空気',
         'Consommations': '消費量',
         'Gaines': '排ガスダクト',
+        'Infos': '一般情報',
         'Gérer Utilisateurs': 'ユーザー管理',
         'Fermer OPEX': 'OPEXを閉じる',
         'Ouvrir OPEX': 'OPEXを開く',
@@ -234,6 +245,7 @@ function DropdownMenu({
         'Air parasite': 'هواء طفيلي',
         'Consommations': 'الاستهلاك',
         'Gaines': 'مجاري الغازات',
+        'Infos': 'معلومات عامة',
         'Gérer Utilisateurs': 'إدارة المستخدمين',
         'Fermer OPEX': 'إغلاق OPEX',
         'Ouvrir OPEX': 'فتح OPEX',
@@ -357,6 +369,12 @@ function DropdownMenu({
       label: translate('Load Project'),
       onClick: onLoadProject,
       backgroundColor: COLORS.CHARTREUSE,
+    },
+    {
+      id: 'infos',
+      label: translate('Infos'),
+      onClick: onShowInfos,
+      backgroundColor: COLORS.NAVY,
     },
     {
       id: 'logout',
