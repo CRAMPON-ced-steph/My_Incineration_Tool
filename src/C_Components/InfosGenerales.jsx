@@ -8,8 +8,10 @@ import { getSidebarTranslations } from './SidebarV1_traduction';
 import { traductionsInfos } from './InfosGenerales_traduction';
 import { GROUPES, SECTIONS, REFERENCES } from './InfosGenerales_contenu';
 
-// Auteur affiché dans la fenêtre
+// Auteur affiché dans la fenêtre, avec son titre au moment de la conception
+// (titre figé volontairement : ne pas le mettre à jour en cas d'évolution, décision de Cédric du 11/12/2026)
 export const AUTEUR = 'Cédric Crampon';
+export const TITRE_AUTEUR = 'Biosolids Thermal Technologies Direction Leader';
 
 // Date et commit de la version, injectés au build par vite.config.js (absents avec un autre serveur de test)
 const BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : null;
@@ -117,7 +119,7 @@ const InfosGenerales = ({ onClose, currentLanguage = 'fr' }) => {
         <tbody>
           <LigneInfo label={t.typeOutil} valeur={t.typeOutilValeur} />
           <LigneInfo label={t.date} valeur={date || t.nonDisponible} />
-          <LigneInfo label={t.auteur} valeur={AUTEUR} />
+          <LigneInfo label={t.auteur} valeur={<>{AUTEUR}, <span dir="ltr" style={styles.titreAuteur}>{TITRE_AUTEUR}</span></>} />
           <LigneInfo label={t.version} valeur={<span dir="ltr">{BUILD?.commit || t.nonDisponible}</span>} />
         </tbody>
       </table>
@@ -175,6 +177,7 @@ const styles = {
   tableInfos: { borderCollapse: 'collapse', width: '100%', fontSize: 13, marginBottom: 12 },
   infoLabel: { textAlign: 'start', verticalAlign: 'top', padding: '5px 0', paddingInlineEnd: 12, whiteSpace: 'nowrap', color: '#555', fontWeight: 600, width: 1 },
   infoValeur: { padding: '5px 0', verticalAlign: 'top' },
+  titreAuteur: { color: '#555' },
   sousTitre: { fontSize: 15, fontWeight: 700, color: '#1a3a6b', borderTop: '1px solid #e5e7eb', paddingTop: 10, marginBottom: 8 },
   noteLangue: { fontSize: 12, fontWeight: 400, color: '#6b7280', fontStyle: 'italic' },
   introSources: { margin: '0 0 10px', fontSize: 13, color: '#374151', lineHeight: 1.45 },
